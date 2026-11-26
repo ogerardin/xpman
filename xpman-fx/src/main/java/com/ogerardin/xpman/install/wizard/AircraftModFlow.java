@@ -49,7 +49,12 @@ public class AircraftModFlow implements Wizard.Flow {
                     ArchiveInstallSource archiveSource = ArchiveInstallSource.of(source, wizard.getXPlane());
                     List<Aircraft> compatible = wizard.getXPlane().getAircraftManager()
                             .getAircraftCompatibleWith(archiveSource);
-                    if (compatible.size() > 1) {
+                    
+                    if (compatible.size() == 1) {
+                        // Auto-select the single compatible aircraft
+                        wizard.getInstaller().setTarget(compatible.get(0));
+                        return Optional.of(page3);
+                    } else if (compatible.size() > 1) {
                         return Optional.of(page2b);
                     }
                 } catch (Exception e) {
