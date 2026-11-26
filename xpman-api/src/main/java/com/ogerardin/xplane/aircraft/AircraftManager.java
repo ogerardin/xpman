@@ -190,4 +190,16 @@ public class AircraftManager extends Manager<Aircraft> implements InstallTarget 
     public List<String> getStudios() {
         return getAircrafts().stream().map(Aircraft::getStudio).distinct().toList();
     }
+
+    /**
+     * Returns the list of aircraft that accept the given mod archive.
+     * 
+     * @param archive the mod archive to check
+     * @return list of compatible aircraft
+     */
+    public List<Aircraft> getAircraftCompatibleWith(Archive archive) {
+        return getAircrafts().stream()
+            .filter(a -> a.acceptsMod(archive))
+            .toList();
+    }
 }
