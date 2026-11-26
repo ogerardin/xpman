@@ -13,6 +13,7 @@ import com.ogerardin.xplane.plugins.PlatformTrimmer;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdater;
 import com.ogerardin.xplane.update.*;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateProvider;
+import com.ogerardin.xplane.util.zip.Archive;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -229,6 +230,17 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
     public InspectionResult inspect() {
         return AircraftSpecInspection.INSTANCE.inspect(this)
                 .append(UpdateAvailableInspection.INSTANCE.inspect(this));
+    }
+
+    /**
+     * Returns true if this aircraft accepts the given mod archive (e.g. engine mod, livery pack).
+     * Subclasses override this to declare compatibility with specific mod types.
+     * 
+     * @param archive the mod archive to check
+     * @return true if this aircraft accepts the mod
+     */
+    public boolean acceptsMod(Archive archive) {
+        return false;
     }
 
     /**

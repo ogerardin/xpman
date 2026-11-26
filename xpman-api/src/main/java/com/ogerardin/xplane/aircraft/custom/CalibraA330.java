@@ -148,6 +148,16 @@ public class CalibraA330 extends Aircraft {
                 .append(MissingCardaEnginesInspection.INSTANCE.inspect(this));
     }
 
+    @Override
+    public boolean acceptsMod(Archive archive) {
+        return archive.getPaths().stream()
+            .anyMatch(path -> {
+                String pathStr = path.toString().replace('\\', '/');
+                return pathStr.contains("JAR330 Base Folder/objects/PW Engines/") ||
+                       pathStr.contains("JAR330 Base Folder/objects/GE Engines/");
+            });
+    }
+
     /**
      * Emits one {@link Severity#WARN} per livery that requires a missing Carda engine mod. A mod
      * is missing when its folder does not exist or still contains the {@link #CARDA_PLACEHOLDER_MARKER}
