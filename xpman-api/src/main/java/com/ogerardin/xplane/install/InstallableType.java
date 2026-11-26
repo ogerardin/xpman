@@ -1,6 +1,7 @@
 package com.ogerardin.xplane.install;
 
 import com.ogerardin.xplane.XPlane;
+import com.ogerardin.xplane.aircraft.Aircraft;
 import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
@@ -49,4 +50,18 @@ public interface InstallableType {
      * @throws InstallationException if installation fails
      */
     void install(XPlane xPlane, Archive archive, ProgressListener progress) throws InstallationException;
+
+    /**
+     * Install the archive contents into X-Plane with a specific target (e.g. aircraft for mods).
+     * 
+     * @param xPlane the X-Plane installation context
+     * @param archive the archive to install
+     * @param target the specific target (e.g. aircraft) to install into, or null if not applicable
+     * @param progress progress listener for reporting installation progress
+     * @throws InstallationException if installation fails
+     */
+    default void install(XPlane xPlane, Archive archive, Aircraft target, ProgressListener progress) 
+            throws InstallationException {
+        install(xPlane, archive, progress);
+    }
 }
