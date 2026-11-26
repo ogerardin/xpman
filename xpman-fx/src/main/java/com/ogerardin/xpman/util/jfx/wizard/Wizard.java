@@ -125,7 +125,7 @@ public class Wizard extends org.controlsfx.dialog.Wizard {
     }
 
     @SneakyThrows
-    private WizardPane loadWizardPane(String page) {
+    protected WizardPane loadWizardPane(String page) {
         FXMLLoader loader = new FXMLLoader();
         loader.setLocation(Wizard.class.getResource(page));
         loader.setControllerFactory(this::buildController);

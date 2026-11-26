@@ -590,27 +590,30 @@ public class AircraftModInstallableType implements InstallableType {
             throws InstallationException {
         try {
             Path targetFolder = target.getAcfFile().getFile().getParent();
-            // Detect wrapper folder (e.g. "JAR330 Base Folder/") and strip it
-            Path subpath = findWrapperFolder(archive);
-            if (subpath != null) {
-                archive.extract(targetFolder, subpath, progress);
-            } else {
-                archive.extract(targetFolder, progress);
+            // Extract each top-level root folder, stripping its prefix
+            // Special case: "Liveries/" and "Engine Liveries/" map to <aircraft>/liveries/
+            List<Path> roots = archive.getPaths().stream()
+                .filter(p -> p.getNameCount() > 1)
+                .map(p -> p.subpath(0, 1))
+                .distinct()
+                .toList();
+            
+            for (Path root : roots) {
+                String rootName = root.toString();
+                Path extractTarget = targetFolder;
+                
+                // Map livery roots to the aircraft's liveries/ folder
+                if (rootName.equalsIgnoreCase("Liveries") || rootName.equalsIgnoreCase("Engine Liveries")) {
+                    extractTarget = target.getLiveriesFolder();
+                }
+                
+                archive.extract(extractTarget, root, progress);
             }
+            
             xPlane.getAircraftManager().reload();
         } catch (IOException e) {
             throw new InstallationException(e);
         }
-    }
-
-    private Path findWrapperFolder(Archive archive) {
-        // Find the root folder that contains objects/ or liveries/
-        return archive.getPaths().stream()
-            .filter(p -> p.getNameCount() > 1)
-            .map(p -> p.subpath(0, 1))
-            .distinct()
-            .findFirst()
-            .orElse(null);
     }
 }
 ```
@@ -953,11 +956,23 @@ public class AircraftModFlow extends Wizard.Flow {
 }
 ```
 
-- [ ] **Step 4: Update InstallWizard to use custom Flow**
+- [ ] **Step 4: Make Wizard.loadWizardPane accessible to subclasses**
+
+In `xpman-fx/src/main/java/com/ogerardin/xpman/util/jfx/wizard/Wizard.java`, change `loadWizardPane` from `private` to `protected`:
+
+```java
+@SneakyThrows
+protected WizardPane loadWizardPane(String page) {
+```
+
+- [ ] **Step 5: Update InstallWizard to use custom Flow**
 
 In `xpman-fx/src/main/java/com/ogerardin/xpman/install/wizard/InstallWizard.java`, replace the `setFlow(...)` call in the constructor with:
 
 ```java
+import java.util.stream.Stream;
+import org.controlsfx.dialog.WizardPane;
+
 WizardPane[] wizardPanes = Stream.of(
     "/fxml/install_wizard/page1.fxml",
     "/fxml/install_wizard/page2.fxml",
@@ -968,9 +983,7 @@ WizardPane[] wizardPanes = Stream.of(
 setFlow(new AircraftModFlow(this, wizardPanes));
 ```
 
-Make `loadWizardPane` accessible (change from private to package-private or protected).
-
-- [ ] **Step 5: Manual UI test**
+- [ ] **Step 6: Manual UI test**
 
 Run the application: `mvn javafx:run -pl xpman-fx` (or however the app is launched)
 
@@ -979,9 +992,10 @@ Test scenarios:
 2. Select a mod archive with exactly one compatible aircraft → page 2 shows INFO, page 2b skipped, install proceeds
 3. Select a mod archive with two compatible aircraft → page 2 shows INFO, page 2b appears, user selects one, install proceeds
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
+git add xpman-fx/src/main/java/com/ogerardin/xpman/util/jfx/wizard/Wizard.java
 git add xpman-fx/src/main/resources/fxml/install_wizard/page2b.fxml
 git add xpman-fx/src/main/java/com/ogerardin/xpman/install/wizard/TargetSelectionController.java
 git add xpman-fx/src/main/java/com/ogerardin/xpman/install/wizard/AircraftModFlow.java

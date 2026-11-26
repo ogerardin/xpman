@@ -101,14 +101,27 @@ The shape check is deliberately loose; the strict compatibility check happens vi
 
 1. Walk `xPlane.getAircraftManager().getAircraftCompatibleWith(archive)` to get compatible aircraft.
 2. **0 matches → `Severity.ERROR`:** "This mod is not compatible with any installed aircraft." Abort.
-3. **1 match → INFO message.** The wizard auto-selects and skips the chooser.
-4. **2+ matches → INFO message:** "This mod can be installed into N aircraft. You will be asked to choose one." No error; the chooser page will run next.
+3. **1 match → INFO message** identifying the auto-selected aircraft, plus the would-overwrite result for that aircraft's folder.
+4. **2+ matches → INFO message:** "This mod can be installed into N aircraft. You will be asked to choose one." The overwrite check is deferred to page 2b, after the user picks a target.
 
-Also run the would-overwrite inspection against all candidate aircraft folders so the user sees conflicts on page 2.
+Note: the shape checks for `AircraftModInstallableType` are mutually exclusive with other types (an archive with `.acf` → aircraft, with `objects/` but no `.acf` → mod). If an archive matches both, it's an aircraft, not a mod — document this in tests.
 
-**`install(xPlane, archive, target, progress)`.** Extract into the chosen aircraft's folder via the manager's existing `archive.extract(targetFolder, …)` primitive, skipping root-only files that are clearly documentation (`MANUAL.pdf` etc. — handled by a small filter, not a blanket skip). Then call `reload()` on the aircraft manager so the affected aircraft picks up new objects / liveries.
+**`install(xPlane, archive, target, progress)`.** Extract into the chosen aircraft's folder via the manager's existing `archive.extract(targetFolder, …)` primitive. The install method detects the wrapper folder (e.g. `JAR330 Base Folder/`) by looking for a root folder containing `objects/` or `liveries/`, strips it via `archive.extract(folder, subpath, progress)`. Then call `reload()` on the aircraft manager so the affected aircraft picks up new objects / liveries.
 
-### 5.3 `AircraftManager.getAircraftCompatibleWith(Archive)` — stateless query
+### 5.3 Target passing to install()
+
+Add a default method on `InstallableType`:
+
+```java
+default void install(XPlane xPlane, Archive archive, Aircraft target, ProgressListener progress) 
+        throws InstallationException {
+    install(xPlane, archive, progress); // default ignores target
+}
+```
+
+`GenericInstaller.install()` calls the 4-arg version always. Non-mod types ignore the target; `AircraftModInstallableType` overrides the 4-arg and uses it. Zero breakage on existing implementations.
+
+### 5.4 `AircraftManager.getAircraftCompatibleWith(Archive)` — stateless query
 
 ```java
 // on AircraftManager
@@ -131,8 +144,9 @@ Stateless, re-computed on each call. The chooser page has `xPlane` via the wizar
 
 `GenericInstaller.install(progress)` routes:
 
-- If `selectedTarget` is set → calls `AircraftModInstallableType.install(xPlane, archive, target, progress)` using the stored target.
-- Otherwise → calls `AircraftModInstallableType.install(xPlane, archive, progress)` (legacy path for non-mod types).
+- Calls `InstallableType.install(xPlane, archive, selectedTarget, progress)` using the 4-arg default method on the interface.
+- For non-mod types, the default implementation ignores the target and delegates to `install(xPlane, archive, progress)`.
+- For `AircraftModInstallableType`, the overridden 4-arg method uses `selectedTarget` to determine the extraction folder.
 
 The mutable target lives on `GenericInstaller` where it belongs — alongside the wizard session that created it.
 
@@ -142,20 +156,18 @@ The mutable target lives on `GenericInstaller` where it belongs — alongside th
 
 **New flow:** `page1 → page2 → page2b (target selection, conditional) → page3`.
 
-**Conditional page.** Replace the `LinearFlow` in `InstallWizard` with a small custom `Flow` subclass:
+**Conditional page.** Replace the `LinearFlow` in `InstallWizard` with a small custom `Flow` subclass (`AircraftModFlow`):
 
-```
-if (installer has >1 compatible aircraft) include page2b
-else skip page2b
-```
-
-The decision is made by reading `xPlane.getAircraftManager().getAircraftCompatibleWith(archive)` on the wizard's settings (archive path is already stored after page1). If that list has size > 1 and no target has been set, page2b is shown.
+- Constructor takes the `InstallWizard` (which has `xPlane`).
+- On `advance(currentPage)`, if `currentPage` is page 2: read the archive path from the wizard's settings, open it as an `ArchiveInstallSource`, compute `xPlane.getAircraftManager().getAircraftCompatibleWith(archive)`. If size > 1 and no target set yet → advance to page 2b. Otherwise → advance to page 3.
+- Page 2b's `TargetSelectionController` writes the selection into `installer.setSelectedTarget(aircraft)` and re-runs the would-overwrite inspection for the selected target, displaying the result on page 2b before the user proceeds.
 
 **Page 2b (`target_selection.fxml` + `TargetSelectionController`).**
 
 - A `ListView<Aircraft>` or `TableView<Aircraft>` showing each compatible aircraft's display name and folder path.
 - Radio-button-style single selection, first item pre-selected.
 - Selection is written into `installer.setSelectedTarget(aircraft)`.
+- A second table shows the overwrite result for the selected target (re-computed on selection change).
 - `Validating` — `invalidProperty` is bound to `selectedItem == null`.
 
 ### 5.6 JARDesign A330 recognition (prerequisite for auto-install)
@@ -179,7 +191,8 @@ Add a minimal `JarDesignA330 extends Aircraft` subclass in `aircraft/custom/`, r
 - `xpman-api/.../aircraft/Aircraft.java` — add `acceptsMod(Archive)` returning `false` by default.
 - `xpman-api/.../aircraft/custom/CalibraA330.java` — override `acceptsMod` using the existing `CardaEngineMod` folder names.
 - `xpman-api/.../aircraft/AircraftManager.java` — add `getAircraftCompatibleWith(Archive)`.
-- `xpman-api/.../install/GenericInstaller.java` — add `setSelectedTarget(Aircraft)` + getter.
+- `xpman-api/.../install/InstallableType.java` — add default method `install(XPlane, Archive, Aircraft, ProgressListener)` that delegates to the 3-arg version.
+- `xpman-api/.../install/GenericInstaller.java` — add `setSelectedTarget(Aircraft)` + getter; call the 4-arg install method.
 - `xpman-fx/.../install/wizard/InstallWizard.java` — switch from `setFlow(...)` to the new custom flow including page2b.
 
 ## 7. What's left to the builder
