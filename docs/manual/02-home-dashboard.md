@@ -8,6 +8,10 @@ The header shows the selected installation and its version. Choose the folder li
 
 Choose **Analyze last session** to review the most recent X-Plane log. The report groups common warnings and errors, includes their line numbers, and lets you filter by severity or inspect details. Some findings concern X-Plane data rather than add-ons.
 
+The analyzer also detects crashes by identifying explicit crash indicators (e.g., "This application has crashed", "Fatal signal: SIGSEGV", "terminated with signal SIGABRT") and extracts full backtraces from the log. When a crash is detected, the analyzer reports it as an ERROR with the offending plugin (if identifiable) and includes the complete backtrace in the details pane. If a crash is found, the "unclean exit" warning is suppressed to avoid duplicate reporting.
+
+Additionally, the analyzer identifies missing or unloadable scenery assets (files referenced by the log but not found or failed to load). These are grouped by scenery pack name (extracted from paths like "Custom Scenery/PackName/..."), with each pack shown as a single ERROR row. The details pane lists all affected assets with their file types (3D Object, Terrain Mesh, Texture, etc.) and line numbers, preserving every occurrence without duplication.
+
 Choose **Install anything** to install an add-on from an archive. See [Installing add-ons](09-installing-addons.md).
 
 ## Update X-Plane

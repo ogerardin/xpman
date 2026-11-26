@@ -28,4 +28,5 @@
 ## Misc
 - XPman self-update?
 - Generate flight plan for FMS / ATC (simbrief integration?)
-- X-Plane MCP
+- X-Plane MCP?
+- Expert mode: tree-based explorer
