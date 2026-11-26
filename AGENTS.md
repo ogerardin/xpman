@@ -163,3 +163,12 @@ sonar-scanner -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN
 
 - The user manual lives in `docs/manual/` (Markdown chapters `00-*.md` … `12-*.md`). It is rendered to a PDF by `scripts/build-manual.sh` (pandoc + pinned Typst + pinned pandoc, Arimo font) and published via the CI `docs` job as a release artifact; on a semver-tag push, when the tag is the highest `X.Y.Z` version in the repo, the same script also syncs the chapters to the GitHub Wiki (`ogerardin/xpman.wiki`) using the built-in `GITHUB_TOKEN` (job-scoped `contents: write`).
 - **After completing any work that affects documented features (UI changes, renamed commands, new options, changed behavior, bug fixes to documented flows), update the affected manual chapter(s) in the same commit.** Run `./scripts/build-manual.sh <version>` locally to verify the PDF still builds before committing.
+
+### Manual writing style
+
+- Write for users trying to complete tasks: concise but complete, with short sections, direct instructions, and consequences that affect their choices. Avoid implementation details and exhaustive lists of specialized add-on behavior; include exceptions only when they materially affect compatibility, user actions, or what an install, update, or uninstall changes.
+- Use sentence-case headings and consistent product terms (for example, add-on, **Nav data**, and scenery package). Bold visible UI labels; use code formatting for filenames, paths, extensions, and keyboard shortcuts. Omit trailing ellipses when referring to UI labels.
+- Use numbered lists for procedures, bullets for options, and short paragraphs. Use tables only for compact comparisons or shortcuts, not feature inventories.
+- Left-align every table column with Markdown separator markers (for example, `|:---|:---|`). PDF table alignment and borders are set globally in `docs/manual/pdf-header.typst`; keep table styling consistent there rather than styling individual tables.
+- Give screenshots useful alt text, avoid redundant screenshots, and don't rely on color alone to explain a status. Link to a canonical explanation instead of repeating a workflow in multiple chapters.
+- After editing the manual, run `./scripts/build-manual.sh <version>` and check the PDF and generated Wiki for broken links, readable tables and screenshots, and awkward page breaks.
