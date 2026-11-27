@@ -37,6 +37,10 @@ public class AircraftModFlow implements Wizard.Flow {
 
     @Override
     public Optional<WizardPane> advance(WizardPane currentPage) {
+        // ControlsFX calls advance(null) on startup to get the first page
+        if (currentPage == null) {
+            return Optional.of(page1);
+        }
         if (currentPage == page1) {
             return Optional.of(page2);
         }
