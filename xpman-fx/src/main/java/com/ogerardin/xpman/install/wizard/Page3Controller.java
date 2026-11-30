@@ -4,6 +4,10 @@ import com.ogerardin.xplane.install.GenericInstaller;
 import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xpman.util.jfx.ErrorDialog;
 import com.ogerardin.xpman.util.jfx.wizard.PageListener;
+import com.ogerardin.xpman.util.jfx.wizard.Validating;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ButtonBar.ButtonData;
@@ -23,10 +27,17 @@ import static com.ogerardin.xpman.util.jfx.wizard.Wizard.disableButton;
  */
 @Slf4j
 @RequiredArgsConstructor
-public class Page3Controller implements PageListener {
+public class Page3Controller implements Validating, PageListener {
 
     @NonNull
     private final InstallWizard wizard;
+
+    private final BooleanProperty invalidProperty = new SimpleBooleanProperty(true);
+
+    @Override
+    public ReadOnlyBooleanProperty invalidProperty() {
+        return invalidProperty;
+    }
 
     @FXML
     private ProgressBar progress;
@@ -36,15 +47,19 @@ public class Page3Controller implements PageListener {
 
     @Override
     public void onEnteringPage(WizardPane wizardPane) {
-        // disable 'Previous' and 'Finish' buttons
+        // The page is final; keep navigation back disabled during installation.
         disableButton(wizardPane, ButtonData.BACK_PREVIOUS, true);
-        disableButton(wizardPane, ButtonData.NEXT_FORWARD, true);
 
         // run the installer in new thread while monitoring progress
         GenericInstaller installer = wizard.getInstaller();
         Thread thread = new Thread(() -> {
             try {
                 installer.install(this::updateProgress);
+                Platform.runLater(() -> {
+                    progress.setProgress(1.0);
+                    fileLabel.setText("Done!");
+                    invalidProperty.set(false);
+                });
             } catch (InstallationException e) {
                 log.error("Installation failed", e);
                 Platform.runLater(() -> {

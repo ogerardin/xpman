@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.stage.WindowEvent;
+import org.controlsfx.dialog.WizardPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +65,23 @@ class InstallWizardStartupTest {
             } finally {
                 dialog.hide();
             }
+            return null;
+        });
+        Platform.runLater(task);
+        task.get(15, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void installPageIsFinalSoWizardShowsFinish() throws Exception {
+        var task = new FutureTask<Void>(() -> {
+            var wizard = new InstallWizard(null);
+            var flow = wizard.getFlow();
+            WizardPane page1 = (WizardPane) wizard.getDialog().getDialogPane();
+            WizardPane page2 = flow.advance(page1).orElseThrow();
+            WizardPane page3 = flow.advance(page2).orElseThrow();
+
+            assertTrue(flow.canAdvance(page1));
+            assertFalse(flow.canAdvance(page3), "The final install page must expose Finish, not Next");
             return null;
         });
         Platform.runLater(task);

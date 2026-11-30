@@ -36,6 +36,7 @@ module xpman.fx {
     exports com.ogerardin.xpman.util.jfx.menu to xpman.fx.test;
     exports com.ogerardin.xpman.util.jfx.menu.annotation to xpman.fx.test;
     exports com.ogerardin.xpman.diag to xpman.fx.test;
+    exports com.ogerardin.xpman.install.wizard to xpman.fx.test;
 
     opens com.ogerardin.xpman to javafx.base, javafx.fxml;
     opens com.ogerardin.xpman.config to com.google.gson;
