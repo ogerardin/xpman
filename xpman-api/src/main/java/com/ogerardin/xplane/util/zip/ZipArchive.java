@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 
 import java.io.*;
+import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Enumeration;
@@ -46,7 +47,8 @@ public class ZipArchive implements Archive {
     }
 
     private ZipFile openZip() throws IOException {
-        return new ZipFile(zipFile.toFile());
+        // Use the ZIP legacy charset for entries without the UTF-8 flag; flagged entries remain UTF-8.
+        return new ZipFile(zipFile.toFile(), Charset.forName("IBM437"));
     }
 
     @Override

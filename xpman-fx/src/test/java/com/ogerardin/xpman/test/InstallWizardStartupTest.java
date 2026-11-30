@@ -87,4 +87,23 @@ class InstallWizardStartupTest {
         Platform.runLater(task);
         task.get(15, TimeUnit.SECONDS);
     }
+
+    @Test
+    void finalInstallPageContainsPostInstallGuidanceControls() throws Exception {
+        var task = new FutureTask<Void>(() -> {
+            var wizard = new InstallWizard(null);
+            var flow = wizard.getFlow();
+            WizardPane page1 = (WizardPane) wizard.getDialog().getDialogPane();
+            WizardPane page2 = flow.advance(page1).orElseThrow();
+            WizardPane page3 = flow.advance(page2).orElseThrow();
+            wizard.getDialog().setDialogPane(page3);
+            page3.applyCss();
+
+            assertNotNull(page3.lookup("#postInstallInstructions"));
+            assertNotNull(page3.lookup("#postInstallAction"));
+            return null;
+        });
+        Platform.runLater(task);
+        task.get(15, TimeUnit.SECONDS);
+    }
 }

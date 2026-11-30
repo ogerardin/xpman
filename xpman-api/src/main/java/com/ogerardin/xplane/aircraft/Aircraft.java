@@ -14,6 +14,7 @@ import com.ogerardin.xplane.plugins.PlatformTrimmer;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdater;
 import com.ogerardin.xplane.update.*;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateProvider;
+import com.ogerardin.xplane.util.FileUtils;
 import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
 import lombok.*;
@@ -22,9 +23,14 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.text.WordUtils;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URL;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -136,6 +142,123 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
 
     public boolean isExtraAircraft() {
         return getAcfFile().getFile().getParent().getFileName().toString().equals("Extra Aircraft");
+    }
+
+    /** ACF files nested below this aircraft folder, available as alternate configurations. */
+    @SneakyThrows
+    public List<Path> getAlternateAcfFiles() {
+        Path aircraftFolder = getAcfFile().getFile().getParent();
+        return FileUtils.findFiles(aircraftFolder,
+                        file -> file.getFileName().toString().endsWith(".acf")
+                                && !file.getFileName().toString().matches(".*_AI\\.acf$")
+                                && !file.getParent().equals(aircraftFolder))
+                .stream()
+                .sorted()
+                .toList();
+    }
+
+    /** True when XPman has a standard ACF backup and the active file still matches a known alternate. */
+    public boolean canRestoreStandardAcf() {
+        Path backup = standardAcfBackup();
+        Path active = getAcfFile().getFile();
+        if (!Files.isRegularFile(backup) || !Files.isRegularFile(active)) {
+            return false;
+        }
+        try {
+            return matchesAlternateAcf(active);
+        } catch (IOException _) {
+            return false;
+        }
+    }
+
+    /**
+     * Replaces this aircraft variant's ACF with a nested alternate, keeping the original in a hidden sibling backup.
+     * The nested source remains untouched, and a pre-existing backup is never overwritten.
+     */
+    public void switchToAlternateAcf(Path alternateAcf) throws IOException {
+        Path active = getAcfFile().getFile().toAbsolutePath().normalize();
+        Path alternate = alternateAcf.toAbsolutePath().normalize();
+        if (!getAlternateAcfFiles().stream()
+                .map(Path::toAbsolutePath)
+                .map(Path::normalize)
+                .anyMatch(alternate::equals)) {
+            throw new IOException("The selected ACF is not an alternate of this aircraft.");
+        }
+        if (!Files.isRegularFile(active) || !Files.isRegularFile(alternate)) {
+            throw new IOException("The active or selected ACF file is missing.");
+        }
+
+        Path backup = standardAcfBackup();
+        boolean createdBackup = false;
+        Path replacement = Files.createTempFile(active.getParent(), ".xpman-acf-", ".tmp");
+        try {
+            stageReplacement(alternate, replacement, active);
+            if (Files.exists(backup)) {
+                if (!Files.isRegularFile(backup) || !matchesAlternateAcf(active)) {
+                    throw new IOException("The standard ACF backup conflicts with the active aircraft file.");
+                }
+            } else {
+                Files.copy(active, backup, StandardCopyOption.COPY_ATTRIBUTES);
+                createdBackup = true;
+            }
+            moveReplacing(replacement, active);
+        } catch (IOException e) {
+            if (createdBackup && Files.exists(backup) && Files.mismatch(active, backup) == -1) {
+                Files.deleteIfExists(backup);
+            }
+            throw e;
+        } finally {
+            Files.deleteIfExists(replacement);
+        }
+    }
+
+    /** Restores the original ACF, refusing to overwrite an active file changed outside XPman. */
+    public void restoreStandardAcf() throws IOException {
+        Path active = getAcfFile().getFile().toAbsolutePath().normalize();
+        Path backup = standardAcfBackup();
+        if (!Files.isRegularFile(backup) || !Files.isRegularFile(active) || !matchesAlternateAcf(active)) {
+            throw new IOException("The active ACF or its XPman standard backup is missing or has changed.");
+        }
+
+        Path replacement = Files.createTempFile(active.getParent(), ".xpman-acf-", ".tmp");
+        try {
+            Files.copy(backup, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+            moveReplacing(replacement, active);
+            Files.delete(backup);
+        } finally {
+            Files.deleteIfExists(replacement);
+        }
+    }
+
+    private Path standardAcfBackup() {
+        Path active = getAcfFile().getFile();
+        return active.resolveSibling("." + active.getFileName() + ".xpman-standard");
+    }
+
+    private boolean matchesAlternateAcf(Path active) throws IOException {
+        for (Path alternate : getAlternateAcfFiles()) {
+            if (Files.isRegularFile(alternate) && Files.mismatch(active, alternate) == -1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void stageReplacement(Path source, Path replacement, Path active) throws IOException {
+        Files.copy(active, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+        try (InputStream input = Files.newInputStream(source);
+             OutputStream output = Files.newOutputStream(replacement,
+                     StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+            input.transferTo(output);
+        }
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException _) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public Category getCategory() {

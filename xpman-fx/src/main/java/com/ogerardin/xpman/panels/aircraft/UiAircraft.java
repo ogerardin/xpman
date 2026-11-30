@@ -23,7 +23,11 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** UI wrapper around {@link Aircraft} that exposes context-menu actions (reveal, uninstall, inspect, properties, etc.) via annotations. */
 @Data
@@ -31,7 +35,15 @@ import java.util.Map;
 @ToString(includeFieldNames = false, onlyExplicitlyIncluded = true)
 public class UiAircraft {
 
-    @Delegate(excludes = {Inspectable.class, Uninstallable.class})
+    /** Keeps model-level ACF operations from becoming generic context-menu actions via delegation. */
+    private interface AircraftAcfActions {
+        List<Path> getAlternateAcfFiles();
+        boolean canRestoreStandardAcf();
+        void switchToAlternateAcf(Path alternateAcf) throws IOException;
+        void restoreStandardAcf() throws IOException;
+    }
+
+    @Delegate(excludes = {Inspectable.class, Uninstallable.class, AircraftAcfActions.class})
     @ToString.Include
     @EqualsAndHashCode.Include
     protected final Aircraft aircraft;
@@ -75,6 +87,37 @@ public class UiAircraft {
         return getXPlane().getAircraftManager()
                 .getAircraftByFolder(aircraft.getAcfFile().getFile().getParent())
                 .size() > 1;
+    }
+
+    @SuppressWarnings("unused")
+    @Order(14)
+    @ForEach(group = "ACF alternatives", iterable = "alternateAcfActions.entrySet()", itemLabel = "#item.value")
+    public void switchToAlternateAcf(@Value("#item.key") Path alternateAcf) throws IOException {
+        aircraft.switchToAlternateAcf(alternateAcf);
+        getXPlane().getAircraftManager().reload();
+    }
+
+    public Map<Path, String> getAlternateAcfActions() {
+        Path aircraftFolder = aircraft.getAcfFile().getFile().getParent();
+        return aircraft.getAlternateAcfFiles().stream()
+                .collect(Collectors.toMap(
+                        Function.identity(),
+                        alternate -> "Switch to " + aircraftFolder.relativize(alternate).toString().replace('\\', '/'),
+                        (first, _) -> first,
+                        LinkedHashMap::new));
+    }
+
+    public boolean isCanRestoreStandardAcf() {
+        return aircraft.canRestoreStandardAcf();
+    }
+
+    @SuppressWarnings("unused")
+    @Order(16)
+    @Label("'Switch back to standard ACF'")
+    @EnabledIf("canRestoreStandardAcf")
+    public void switchBackToStandardAcf() throws IOException {
+        aircraft.restoreStandardAcf();
+        getXPlane().getAircraftManager().reload();
     }
 
     @SuppressWarnings("unused")

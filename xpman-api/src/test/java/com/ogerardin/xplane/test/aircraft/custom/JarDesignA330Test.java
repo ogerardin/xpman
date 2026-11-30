@@ -24,17 +24,16 @@ class JarDesignA330Test {
     Path tempDir;
 
     /**
-     * JARDesign A330 ACF format — guessed from convention (author contains "JARDesign").
-     * The exact field values will need adjustment when a real JARDesign ACF is available.
+     * ACF properties from the JARDesign A330 XP11/XP12 packages.
      */
     private static final String ACF_TEMPLATE = """
             I
             1200 version
             ACF
             PROPERTIES_BEGIN
-            P acf/_name Airbus A330-300
-            P acf/_studio JARDesign
-            P acf/_author JARDesign
+            P acf/_name A330
+            P acf/_studio JARDESIGN (C)
+            P acf/_author JARDESIGN (C)
             P acf/_version 1.0.0
             PROPERTIES_END
             """;

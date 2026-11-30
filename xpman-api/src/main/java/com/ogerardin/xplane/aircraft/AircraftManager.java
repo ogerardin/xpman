@@ -22,7 +22,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static com.ogerardin.xplane.manager.ManagerEvent.Type.LOADED;
 import static com.ogerardin.xplane.manager.ManagerEvent.Type.LOADING;
@@ -36,7 +38,8 @@ import static com.ogerardin.xplane.manager.ManagerEvent.Type.LOADING;
  * installation extracts into the Aircraft folder.</p>
  *
  * <p>Uses {@link com.ogerardin.xplane.util.IntrospectionHelper} to pick the best
- * {@link Aircraft} subclass for each discovered {@code .acf} file. AI variant files
+ * {@link Aircraft} subclass for each root-level {@code .acf} file in an aircraft folder. Nested
+ * ACFs are alternate configurations offered from the containing aircraft; AI files
  * ({@code *_AI.acf}) are filtered out.</p>
  */
 @Slf4j
@@ -79,12 +82,18 @@ public class AircraftManager extends Manager<Aircraft> implements InstallTarget 
         log.info("Loading aircraft...");
         fireEvent(ManagerEvent.<Aircraft>builder().source(this).type(LOADING).build());
 
-        // find all .acf files under the Aircraft folder. These are aircraft variants.
+        // Find root-level aircraft ACFs; deeper files under a folder with root ACFs are alternates.
         Predicate<Path> isAcfPredicate = f -> f.getFileName().toString().endsWith(".acf");
         List<Path> acfFiles = FileUtils.findFiles(aircraftFolder, isAcfPredicate);
         // *_AI.acf are AI aircraft (non-flyable)
         acfFiles = acfFiles.stream()
                 .filter(f -> !f.getFileName().toString().matches(".*_AI\\.acf$"))
+                .toList();
+        Set<Path> foldersWithRootAcfs = acfFiles.stream()
+                .map(Path::getParent)
+                .collect(Collectors.toSet());
+        acfFiles = acfFiles.stream()
+                .filter(acf -> !hasAcfAncestor(acf, foldersWithRootAcfs))
                 .toList();
 
         log.debug("Found {} acf files", acfFiles.size());
@@ -104,6 +113,17 @@ public class AircraftManager extends Manager<Aircraft> implements InstallTarget 
 
         log.info("Loaded {} aircraft in {} ms", items.size(), duration);
         fireEvent(ManagerEvent.<Aircraft>builder().type(LOADED).source(this).items(items).build());
+    }
+
+    private boolean hasAcfAncestor(Path acf, Set<Path> foldersWithRootAcfs) {
+        for (Path ancestor = acf.getParent().getParent();
+             ancestor != null && ancestor.startsWith(aircraftFolder);
+             ancestor = ancestor.getParent()) {
+            if (foldersWithRootAcfs.contains(ancestor)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SneakyThrows

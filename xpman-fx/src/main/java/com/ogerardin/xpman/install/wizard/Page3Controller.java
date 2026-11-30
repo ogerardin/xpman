@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.install.wizard;
 
 import com.ogerardin.xplane.install.GenericInstaller;
+import com.ogerardin.xplane.inspection.OpenUrlFix;
 import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xpman.util.jfx.ErrorDialog;
 import com.ogerardin.xpman.util.jfx.wizard.PageListener;
@@ -11,6 +12,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import lombok.NonNull;
@@ -45,6 +47,12 @@ public class Page3Controller implements Validating, PageListener {
     @FXML
     private Label fileLabel;
 
+    @FXML
+    private Label postInstallInstructions;
+
+    @FXML
+    private Hyperlink postInstallAction;
+
     @Override
     public void onEnteringPage(WizardPane wizardPane) {
         // The page is final; keep navigation back disabled during installation.
@@ -58,6 +66,16 @@ public class Page3Controller implements Validating, PageListener {
                 Platform.runLater(() -> {
                     progress.setProgress(1.0);
                     fileLabel.setText("Done!");
+                    installer.getPostInstallNotice().ifPresent(notice -> {
+                        postInstallInstructions.setText(notice.message());
+                        postInstallInstructions.setManaged(true);
+                        postInstallInstructions.setVisible(true);
+                        postInstallAction.setText(notice.actionLabel());
+                        postInstallAction.setOnAction(_ ->
+                                new OpenUrlFix(notice.actionLabel(), notice.actionUrl()).apply());
+                        postInstallAction.setManaged(true);
+                        postInstallAction.setVisible(true);
+                    });
                     invalidProperty.set(false);
                 });
             } catch (InstallationException e) {

@@ -66,7 +66,8 @@ class IntrospectionHelperTest {
         assertTrue(IntrospectionHelper.computeRelevantMethods(UiAircraft.class).stream()
                 .allMatch(method -> method.isAnnotationPresent(Order.class)));
         assertEquals(
-                List.of("reveal", "removeQuarantine", "uninstallVariant", "uninstall", "openLink", "openManual", "inspect",
+                List.of("reveal", "removeQuarantine", "switchToAlternateAcf", "uninstallVariant",
+                        "switchBackToStandardAcf", "uninstall", "openLink", "openManual", "inspect",
                         "details", "update", "trimPluginBinaries", "showUpdateLock", "properties"),
                 IntrospectionHelper.computeRelevantMethods(UiAircraft.class).stream()
                         .map(Method::getName)

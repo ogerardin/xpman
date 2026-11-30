@@ -9,6 +9,8 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 
+import java.util.Optional;
+
 /**
  * An installer that is able to process any type of X-Plane installation archive
  * defined by {@link InstallableType} implementations.
@@ -28,6 +30,11 @@ public class GenericInstaller {
 
     public InspectionResult inspect() {
         return installSource.inspect();
+    }
+
+    public Optional<InstallableType.PostInstallNotice> getPostInstallNotice() {
+        return installSource.getInstallableType()
+                .flatMap(type -> type.postInstallNotice(installSource));
     }
 
     @SuppressWarnings("java:S1130") // ArchiveInstallSource uses Lombok @SneakyThrows for its installable-specific checked exception.

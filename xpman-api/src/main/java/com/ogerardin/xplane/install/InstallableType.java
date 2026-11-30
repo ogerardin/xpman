@@ -6,6 +6,8 @@ import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
 
+import java.util.Optional;
+
 /**
  * Represents a type of content that can be installed into X-Plane.
  * Each implementation knows how to recognize itself in an archive,
@@ -23,6 +25,12 @@ public interface InstallableType {
         return description();
     }
 
+    /** Optional user guidance to show after this archive has been installed. */
+    default Optional<PostInstallNotice> postInstallNotice(Archive archive) {
+        return Optional.empty();
+    }
+
+    record PostInstallNotice(String message, String actionLabel, String actionUrl) {}
 
     /**
      * Check if the given archive contains content matching this type.

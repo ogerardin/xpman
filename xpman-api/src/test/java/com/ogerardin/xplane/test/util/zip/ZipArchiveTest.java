@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,6 +57,33 @@ class ZipArchiveTest {
         final Path notAZip = tempDir.resolve("not-a-zip.txt");
         Files.writeString(notAZip, "this is not a zip file");
         assertThat(new ZipArchive(notAZip).isValidArchive(), is(false));
+    }
+
+    @Test
+    void readsLegacyCp437EntryNamesWithoutTheUtf8Flag() throws IOException {
+        Path cp437Zip = tempDir.resolve("cp437.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(cp437Zip), Charset.forName("Cp437"))) {
+            putEntry(zos, "root/café.txt", "hello");
+        }
+
+        ZipArchive archive = new ZipArchive(cp437Zip);
+
+        assertThat(archive.isValidArchive(), is(true));
+        assertThat(archive.getPaths(), hasItem(Path.of("root/café.txt")));
+        assertThat(archive.getAsText(Path.of("root/café.txt")), is("hello"));
+    }
+
+    @Test
+    void stillReadsUtf8FlaggedEntryNames() throws IOException {
+        Path utf8Zip = tempDir.resolve("utf8.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(utf8Zip))) {
+            putEntry(zos, "root/日本語.txt", "hello");
+        }
+
+        ZipArchive archive = new ZipArchive(utf8Zip);
+
+        assertThat(archive.isValidArchive(), is(true));
+        assertThat(archive.getPaths(), hasItem(Path.of("root/日本語.txt")));
     }
 
     @Test
