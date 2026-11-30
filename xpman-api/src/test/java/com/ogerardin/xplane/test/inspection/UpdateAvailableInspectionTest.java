@@ -1,5 +1,6 @@
 package com.ogerardin.xplane.test.inspection;
 
+import com.ogerardin.xplane.inspection.Severity;
 import com.ogerardin.xplane.inspection.impl.UpdateAvailableInspection;
 import com.ogerardin.xplane.update.*;
 import org.junit.jupiter.api.Test;
@@ -10,23 +11,26 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Inspections consume provider offers, never infer updates from version labels. */
 class UpdateAvailableInspectionTest {
     @Test
-    void channelOffersProduceSeparateWarnings() {
+    void channelOffersProduceSeparateInfoMessages() {
         var status = new UpdateStatus(UpdateStatus.State.AVAILABLE, "1.0", "2.0", List.of(
                 new UpdateOffer(UpdateChannel.RELEASE, "2.0", (UpdateAction.Direct) p -> {}),
                 new UpdateOffer(UpdateChannel.BETA, "3.0-beta", (UpdateAction.Direct) p -> {})), null);
         var result = UpdateAvailableInspection.INSTANCE.inspect(item(status));
         assertEquals(2, result.size());
         assertEquals("MyAddon", result.get(0).getObject());
-        assertEquals("WARN", result.get(0).getSeverity().name());
+        assertEquals(Severity.INFO, result.get(0).getSeverity());
         assertEquals("Update available: 2.0", result.get(0).getMessage());
+        assertEquals(Severity.INFO, result.get(1).getSeverity());
         assertEquals("Beta update available: 3.0-beta", result.get(1).getMessage());
     }
 
     @Test
-    void manualDownloadOfferProducesWarning() {
+    void manualDownloadOfferProducesInfoMessage() {
         var status = new UpdateStatus(UpdateStatus.State.AVAILABLE, "1.0", "2.0", List.of(
                 new UpdateOffer(UpdateChannel.RELEASE, "2.0", (UpdateAction.DownloadPage) () -> null)), null);
-        assertEquals(1, UpdateAvailableInspection.INSTANCE.inspect(item(status)).size());
+        var result = UpdateAvailableInspection.INSTANCE.inspect(item(status));
+        assertEquals(1, result.size());
+        assertEquals(Severity.INFO, result.getMessages().getFirst().getSeverity());
     }
 
     @Test
@@ -44,6 +48,7 @@ class UpdateAvailableInspectionTest {
                 new UpdateStatus(UpdateStatus.State.FAILED, "1.0", null, List.of(), "offline")));
         assertEquals(1, result.size());
         assertTrue(result.get(0).getMessage().contains("offline"));
+        assertEquals(Severity.WARN, result.get(0).getSeverity());
     }
 
     private Updatable item(UpdateStatus status) {

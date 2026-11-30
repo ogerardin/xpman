@@ -13,12 +13,12 @@ public enum UpdateAvailableInspection implements Inspection<Updatable> {
         var status = target.getUpdateStatus();
         var result = InspectionResult.of(status.offers().stream().map(offer -> message(target,
                 (offer.channel() == UpdateChannel.BETA ? "Beta update available" : "Update available")
-                        + (offer.version() == null ? "" : ": " + offer.version()))).toList());
+                        + (offer.version() == null ? "" : ": " + offer.version()), Severity.INFO)).toList());
         return status.message() == null ? result : result.append(
-                InspectionResult.of(message(target, "Could not check updates: " + status.message())));
+                InspectionResult.of(message(target, "Could not check updates: " + status.message(), Severity.WARN)));
     }
 
-    private InspectionMessage message(Updatable item, String text) {
-        return InspectionMessage.builder().severity(Severity.WARN).object(item.getName()).message(text).build();
+    private InspectionMessage message(Updatable item, String text, Severity severity) {
+        return InspectionMessage.builder().severity(severity).object(item.getName()).message(text).build();
     }
 }
