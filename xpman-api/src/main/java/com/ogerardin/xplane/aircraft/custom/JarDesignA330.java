@@ -3,7 +3,9 @@ package com.ogerardin.xplane.aircraft.custom;
 import com.ogerardin.xplane.XPlane;
 import com.ogerardin.xplane.aircraft.Aircraft;
 import com.ogerardin.xplane.file.AcfFile;
+import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xplane.util.IntrospectionHelper;
+import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,11 +29,11 @@ public class JarDesignA330 extends Aircraft {
 
     @Override
     public boolean acceptsMod(Archive archive) {
-        return archive.getPaths().stream()
-                .anyMatch(path -> {
-                    String pathStr = path.toString().replace('\\', '/');
-                    return pathStr.contains("JAR330 Base Folder/objects/PW Engines/") ||
-                           pathStr.contains("JAR330 Base Folder/objects/GE Engines/");
-                });
+        return CardaEngineModInstaller.recognizes(archive);
+    }
+
+    @Override
+    public void installMod(Archive archive, ProgressListener progress) throws InstallationException {
+        CardaEngineModInstaller.install(archive, getAcfFile().getFile().getParent(), progress);
     }
 }

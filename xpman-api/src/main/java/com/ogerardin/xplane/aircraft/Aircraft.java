@@ -9,10 +9,12 @@ import com.ogerardin.xplane.inspection.Inspectable;
 import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.inspection.impl.AircraftSpecInspection;
 import com.ogerardin.xplane.inspection.impl.UpdateAvailableInspection;
+import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xplane.plugins.PlatformTrimmer;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdater;
 import com.ogerardin.xplane.update.*;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateProvider;
+import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -241,6 +243,14 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
      */
     public boolean acceptsMod(Archive archive) {
         return false;
+    }
+
+    /**
+     * Installs a compatible mod into this aircraft. Aircraft that accept mods override this method
+     * to extract only the files and paths appropriate for them.
+     */
+    public void installMod(Archive archive, ProgressListener progress) throws InstallationException {
+        throw new InstallationException("This aircraft does not support automatic mod installation");
     }
 
     /**

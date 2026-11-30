@@ -10,10 +10,12 @@ import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.inspection.OpenUrlFix;
 import com.ogerardin.xplane.inspection.Severity;
 import com.ogerardin.xplane.inspection.TrashFolderFix;
+import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xplane.install.inspections.XPlaneVersionAtLeastInspection;
 import com.ogerardin.xplane.install.types.AircraftInstallableType;
 import com.ogerardin.xplane.util.Maps;
 import com.ogerardin.xplane.util.Urls;
+import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -150,12 +152,12 @@ public class CalibraA330 extends Aircraft {
 
     @Override
     public boolean acceptsMod(Archive archive) {
-        return archive.getPaths().stream()
-            .anyMatch(path -> {
-                String pathStr = path.toString().replace('\\', '/');
-                return pathStr.contains("JAR330 Base Folder/objects/PW Engines/") ||
-                       pathStr.contains("JAR330 Base Folder/objects/GE Engines/");
-            });
+        return CardaEngineModInstaller.recognizes(archive);
+    }
+
+    @Override
+    public void installMod(Archive archive, ProgressListener progress) throws InstallationException {
+        CardaEngineModInstaller.install(archive, getAcfFile().getFile().getParent(), progress);
     }
 
     /**

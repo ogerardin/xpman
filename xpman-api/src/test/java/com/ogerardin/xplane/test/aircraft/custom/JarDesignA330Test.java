@@ -61,6 +61,37 @@ class JarDesignA330Test {
         assertThat(aircraft.acceptsMod(new ZipArchive(zip)), is(true));
     }
 
+    @Test
+    void installModCopiesOnlyEngineFolder() throws Exception {
+        Path aircraftFolder = tempDir.resolve("JARDesign A330");
+        Path acfPath = aircraftFolder.resolve("A330-300.acf");
+        Files.createDirectories(aircraftFolder.resolve("objects/GE Engines"));
+        Files.createDirectories(aircraftFolder.resolve("objects/particles"));
+        Files.writeString(acfPath, ACF_TEMPLATE);
+        Files.writeString(aircraftFolder.resolve("objects/GE Engines/GE_L_Engine.obj"), "placeholder");
+        Files.writeString(aircraftFolder.resolve("objects/particles/Particles.obj"), "keep");
+        JarDesignA330 aircraft = new JarDesignA330(null, new AcfFile(acfPath));
+
+        Path zip = tempDir.resolve("GE-mod.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zip.toFile()))) {
+            zos.putNextEntry(new ZipEntry("JAR330 Base Folder/objects/GE Engines/GE_L_Engine.obj"));
+            zos.write("Carda GE".getBytes());
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("JAR330 Base Folder/objects/particles/Particles.obj"));
+            zos.write("unrelated".getBytes());
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("PaintKit/engine.psd"));
+            zos.write("paint kit".getBytes());
+            zos.closeEntry();
+        }
+
+        aircraft.installMod(new ZipArchive(zip), (ratio, message) -> {});
+
+        assertThat(Files.readString(aircraftFolder.resolve("objects/GE Engines/GE_L_Engine.obj")), is("Carda GE"));
+        assertThat(Files.readString(aircraftFolder.resolve("objects/particles/Particles.obj")), is("keep"));
+        assertThat(Files.exists(aircraftFolder.resolve("PaintKit")), is(false));
+    }
+
     private Path writeAcf() throws Exception {
         Path acfPath = tempDir.resolve("A330-300.acf");
         Files.writeString(acfPath, ACF_TEMPLATE);
