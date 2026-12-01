@@ -92,6 +92,7 @@ mvn test -pl xpman-api -Dtest=ParserTest
 
 ## Testing
 
+- Do not add UI tests. Tests in `xpman-fx` must remain non-visual; do not test JavaFX controls, stages, FXML wiring, user interactions, or UI presentation behavior.
 - **JUnit Jupiter 5** + **Hamcrest** + **Mockito** (xpman-api only).
 - `TimingExtension` logs test method execution times.
 - Tests that need a real X-Plane install use `@EnableOnLocalXPlane*` annotations (in `com.ogerardin.test.util`) to skip automatically when no matching X-Plane installation is found; `@EnableOnAircraftPresent` and `@EnableOnSceneryPresent` additionally gate on specific add-on files.

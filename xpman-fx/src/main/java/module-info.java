@@ -32,11 +32,6 @@ module xpman.fx {
     exports com.ogerardin.xpman.util.jfx.row_factory;
     exports com.ogerardin.xpman.scenery_organizer to xpman.fx.test;
     exports com.ogerardin.xpman.settings to xpman.fx.test;
-    exports com.ogerardin.xpman.panels.plugins to xpman.fx.test;
-    exports com.ogerardin.xpman.util.jfx.menu to xpman.fx.test;
-    exports com.ogerardin.xpman.util.jfx.menu.annotation to xpman.fx.test;
-    exports com.ogerardin.xpman.diag to xpman.fx.test;
-    exports com.ogerardin.xpman.install.wizard to xpman.fx.test;
 
     opens com.ogerardin.xpman to javafx.base, javafx.fxml;
     opens com.ogerardin.xpman.config to com.google.gson;
@@ -54,7 +49,7 @@ module xpman.fx {
     opens com.ogerardin.xpman.settings to javafx.base, javafx.fxml, com.google.gson;
     opens com.ogerardin.xpman.shell to javafx.base, javafx.fxml;
     opens com.ogerardin.xpman.tools to javafx.fxml, javafx.base;
-    opens com.ogerardin.xpman.util.jfx to javafx.base, javafx.fxml, com.google.gson, xpman.fx.test;
+    opens com.ogerardin.xpman.util.jfx to javafx.base, javafx.fxml, com.google.gson;
     opens com.ogerardin.xpman.util to ch.qos.logback.core;
     opens com.ogerardin.xpman.util.jfx.console to javafx.base, javafx.fxml;
     opens com.ogerardin.xpman.util.jfx.menu to javafx.base, javafx.fxml;
