@@ -41,6 +41,13 @@ public class AircraftModInstallableType implements InstallableType {
             return false;
         }
 
+        boolean hasPluginOutsideAircraftPluginsFolder = archive.getPaths().stream()
+                .filter(path -> path.getFileName().toString().endsWith(".xpl"))
+                .anyMatch(path -> !AircraftInstallableType.isAircraftLocalPlugin(path));
+        if (hasPluginOutsideAircraftPluginsFolder) {
+            return false;
+        }
+
         // Accept if archive contains objects/ or liveries/ directories
         return archive.getPaths().stream().anyMatch(path -> {
             String pathStr = path.toString().toLowerCase();

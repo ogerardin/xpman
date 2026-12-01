@@ -34,6 +34,15 @@ class AircraftModInstallableTypeTest {
     }
 
     @Test
+    void recognizesAircraftModWithAircraftLocalPlugin() throws Exception {
+        Path zip = createArchiveWith(
+                "AircraftMod/objects/part.obj",
+                "AircraftMod/PLUGINS/LocalPlugin/mac_x64/LocalPlugin.xpl");
+
+        assertThat(new AircraftModInstallableType().recognizes(new ZipArchive(zip)), is(true));
+    }
+
+    @Test
     void rejectsArchiveWithAcfFile() throws Exception {
         Path zip = createArchiveWith("Aircraft/test.acf");
         assertThat(new AircraftModInstallableType().recognizes(new ZipArchive(zip)), is(false));

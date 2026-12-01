@@ -53,7 +53,7 @@ public class AircraftInstallableType implements InstallableType {
     /**
      * Returns true if the .xpl is under a "plugins/" path element (aircraft-local plugin).
      */
-    private static boolean isAircraftLocalPlugin(Path path) {
+    static boolean isAircraftLocalPlugin(Path path) {
         for (Path element : path) {
             if (element.toString().equalsIgnoreCase("plugins")) {
                 return true;

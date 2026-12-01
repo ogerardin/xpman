@@ -1,5 +1,6 @@
 package com.ogerardin.xplane.test.install;
 
+import com.ogerardin.xplane.install.ArchiveInstallSource;
 import com.ogerardin.xplane.install.types.PluginInstallableType;
 import com.ogerardin.xplane.util.zip.ZipArchive;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,29 @@ class PluginInstallableTypeTest {
         assertThat(new PluginInstallableType().recognizes(new ZipArchive(zip)), is(false));
     }
 
+    @Test
+    void detectsPluginArchiveWithObjectsFolderAsPlugin() throws IOException {
+        Path zip = createArchiveWith(
+                "OpenMeAndRead/GndHandling/mac.xpl",
+                "OpenMeAndRead/GndHandling/objects/part.obj");
+
+        assertThat(ArchiveInstallSource.ofZip(zip).getInstallableType().orElseThrow(),
+                instanceOf(PluginInstallableType.class));
+    }
+
     // Helper methods to create test archives
+
+    private Path createArchiveWith(String... entries) throws IOException {
+        Path zip = Files.createTempFile(tempFolder, "archive", ".zip");
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            for (String entry : entries) {
+                out.putNextEntry(new ZipEntry(entry));
+                out.write("test".getBytes());
+                out.closeEntry();
+            }
+        }
+        return zip;
+    }
 
     private Path createGenericPluginArchive() throws IOException {
         Path zip = Files.createTempFile(tempFolder, "generic-plugin", ".zip");
