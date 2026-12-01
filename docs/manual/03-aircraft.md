@@ -13,6 +13,16 @@ Each card shows the aircraft name, author or studio, version, and available upda
 
 Hover over a card to reveal its actions. Choose **Inspect** to review findings, **Reveal** to open the aircraft folder, or **Properties** from the context menu to edit details such as the callsign, tail number, ICAO code, and notes.
 
+## Switch ACF configurations
+
+Some aircraft include alternate `.acf` configurations in subfolders, such as a VR setup. XPman keeps these files out of the aircraft list and makes them available from the aircraft card.
+
+1. Right-click the aircraft card and open **ACF alternatives**.
+2. Choose **Switch to** and the desired alternate, for example `ACF for VR/a330.acf`.
+3. Reload or reselect the aircraft in X-Plane to use the selected configuration.
+
+XPman switches only the selected aircraft variant, leaves the alternate files in place, and keeps a backup of the original ACF. Choose **Switch back to standard ACF** to restore it. If the active ACF was changed outside XPman or a backup conflict is found, XPman refuses to restore rather than overwrite files.
+
 ## Uninstall an aircraft
 
 Choose **Uninstall** on the card and review the confirmation before proceeding. If multiple aircraft variants share a folder, use **Uninstall this variant** to remove only the selected variant. Shared files and liveries remain in place. Use **Uninstall aircraft** to remove the aircraft and review the items listed in the confirmation.
