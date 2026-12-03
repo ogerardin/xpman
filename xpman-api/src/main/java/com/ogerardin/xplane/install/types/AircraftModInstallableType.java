@@ -10,8 +10,10 @@ import com.ogerardin.xplane.install.InstallationException;
 import com.ogerardin.xplane.install.inspections.SkunkcraftsUpdatableInspection;
 import com.ogerardin.xplane.util.progress.ProgressListener;
 import com.ogerardin.xplane.util.zip.Archive;
+import com.ogerardin.xplane.util.zip.DryRunArchive;
 import lombok.extern.slf4j.Slf4j;
 
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -74,12 +76,43 @@ public class AircraftModInstallableType implements InstallableType {
         if (compatible.isEmpty()) {
             return baseResult.append(InspectionResult.of(InspectionMessage.error(
                     "No compatible aircraft found for this mod.")));
-        } else if (compatible.size() == 1) {
-            return baseResult.append(InspectionResult.of(InspectionMessage.info(
-                    "Compatible aircraft: " + compatible.get(0).getName())));
-        } else {
-            return baseResult.append(InspectionResult.of(InspectionMessage.info(
-                    "Compatible with " + compatible.size() + " aircraft. You will be asked to choose a target.")));
+        }
+
+        String compatibilityMessage = compatible.size() == 1
+                ? "Compatible aircraft: " + compatible.getFirst().getName()
+                : "Compatible with %d aircraft: %s\nYou will be asked to choose a target.".formatted(
+                        compatible.size(),
+                        String.join(", ", compatible.stream().map(Aircraft::getName).toList()));
+        InspectionResult overwriteResults = compatible.stream()
+                .map(aircraft -> inspectOverwrites(aircraft, archive))
+                .reduce(InspectionResult.empty(), InspectionResult::append);
+
+        return baseResult
+                .append(InspectionResult.of(InspectionMessage.info(compatibilityMessage)))
+                .append(overwriteResults);
+    }
+
+    private InspectionResult inspectOverwrites(Aircraft aircraft, Archive archive) {
+        Path aircraftFolder = aircraft.getAcfFile().getFile().getParent();
+        String targetDescription = "%s (%s)".formatted(
+                aircraft.getName(), aircraftFolder.getFileName());
+        DryRunArchive dryRun = new DryRunArchive(archive);
+        try {
+            aircraft.installMod(dryRun, (_, _) -> {});
+            List<Path> overwrites = dryRun.overwrites();
+            if (overwrites.isEmpty()) {
+                return InspectionResult.empty();
+            }
+            return InspectionResult.of(InspectionMessage.builder()
+                    .severity(Severity.WARN)
+                    .object(aircraftFolder.toString())
+                    .message("Installing to %s will overwrite %d existing file(s)."
+                            .formatted(targetDescription, overwrites.size()))
+                    .build());
+        } catch (InstallationException e) {
+            return InspectionResult.of(InspectionMessage.error(
+                    "Cannot determine what installing to %s would overwrite: %s"
+                            .formatted(targetDescription, e.getMessage())));
         }
     }
 

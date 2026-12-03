@@ -370,7 +370,9 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
 
     /**
      * Installs a compatible mod into this aircraft. Aircraft that accept mods override this method
-     * to extract only the files and paths appropriate for them.
+     * to extract only the files and paths appropriate for them. Implementations must write only
+     * through the given archive's extraction methods so
+     * {@link com.ogerardin.xplane.util.zip.DryRunArchive} can safely inspect overwrites.
      */
     public void installMod(Archive archive, ProgressListener progress) throws InstallationException {
         throw new InstallationException("This aircraft does not support automatic mod installation");

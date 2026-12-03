@@ -68,6 +68,7 @@ public class Page2Controller implements Validating, PageListener {
 
         // perform inspection and display results
         InspectionResult result = installer.inspect();
+        wizard.setInspectionResult(result);
         tableView.setItems(FXCollections.observableList(result.getMessages()));
 
         // validate page (and enable 'Next' button) only if there is no message with severity ERROR

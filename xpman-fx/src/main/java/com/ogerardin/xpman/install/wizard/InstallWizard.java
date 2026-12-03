@@ -2,6 +2,7 @@ package com.ogerardin.xpman.install.wizard;
 
 import com.ogerardin.xplane.XPlane;
 import com.ogerardin.xplane.aircraft.Aircraft;
+import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.install.ArchiveInstallSource;
 import com.ogerardin.xplane.install.GenericInstaller;
 import com.ogerardin.xpman.util.jfx.WindowPositionHelper;
@@ -26,6 +27,9 @@ public class InstallWizard extends Wizard {
 
     @Getter @Setter(AccessLevel.PACKAGE)
     private GenericInstaller installer;
+
+    @Getter @Setter(AccessLevel.PACKAGE)
+    private InspectionResult inspectionResult;
 
     public InstallWizard(XPlane xPlane) {
         super("Install wizard");
