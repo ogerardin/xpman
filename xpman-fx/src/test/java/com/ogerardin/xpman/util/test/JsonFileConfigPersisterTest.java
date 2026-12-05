@@ -2,6 +2,7 @@ package com.ogerardin.xpman.util.test;
 
 import com.ogerardin.xpman.config.XPManPrefs;
 import com.ogerardin.xpman.settings.SettingsCategory;
+import com.ogerardin.xplane.util.HttpConfig;
 import com.ogerardin.xpman.util.JsonFileConfigPersister;
 import com.ogerardin.xpman.util.jfx.JfxAppPrefs;
 import lombok.Data;
@@ -67,6 +68,19 @@ class JsonFileConfigPersisterTest {
             Files.writeString(file, "{\"lastXPlanePath\":\"/X-Plane 12\"}");
             JsonFileConfigPersister<XPManPrefs> filePrefsManager = new JsonFileConfigPersister<>(XPManPrefs.class, file);
             assertThat(filePrefsManager.getConfig().isConfirmQuit(), is(true));
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void userAgentDefaultsWhenMissingFromPrefs() throws IOException {
+        Path file = Files.createTempFile("XPManPrefs", ".json");
+        try {
+            // a ~/.xpman saved by an XPman that predates the setting
+            Files.writeString(file, "{\"lastXPlanePath\":\"/X-Plane 12\"}");
+            XPManPrefs config = new JsonFileConfigPersister<>(XPManPrefs.class, file).getConfig();
+            assertThat(config.getUserAgent(), is(HttpConfig.DEFAULT_USER_AGENT));
         } finally {
             Files.deleteIfExists(file);
         }

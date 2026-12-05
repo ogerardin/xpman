@@ -8,11 +8,13 @@ import com.ogerardin.xplane.manager.ManagerEvent;
 import com.ogerardin.xplane.tools.InstalledTool;
 import com.ogerardin.xplane.tools.Tool;
 import com.ogerardin.xplane.tools.ToolsManager;
+import com.ogerardin.xplane.util.HttpConfig;
 import com.ogerardin.xplane.util.platform.Platforms;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdater;
 import com.ogerardin.xpman.config.XPManPrefs;
 import com.ogerardin.xpman.diag.DiagUtil;
 import com.ogerardin.xpman.install.wizard.InstallWizard;
+import com.ogerardin.xpman.panels.home.HomeController;
 import com.ogerardin.xpman.scenery_organizer.SceneryOrganizer;
 import com.ogerardin.xpman.settings.SettingsCategory;
 import com.ogerardin.xpman.settings.SettingsController;
@@ -135,6 +137,7 @@ public class XPmanFX extends JfxApp<XPManPrefs> {
     public XPmanFX() {
         // Bridge the user preference into Skunkcrafts availability; read live so Settings changes apply without restart
         SkunkcraftsUpdater.ignoreBetaChannel.set(() -> getConfig().isIgnoreBetaUpdates());
+        HttpConfig.userAgent.set(() -> getConfig().getUserAgent());
     }
 
     private static final XPlaneProperty xPlaneProperty = new XPlaneProperty();
@@ -306,6 +309,21 @@ public class XPmanFX extends JfxApp<XPManPrefs> {
     /** The controller of a displayed section, or null when the section was never displayed. */
     public Object getSectionController(Section section) {
         return sectionControllers.get(section);
+    }
+
+    /**
+     * Re-evaluates update displays after a preference they depend on changed: the preferences are read
+     * live, but manager reloads refresh provider discovery and re-render update badges and Home sections.
+     */
+    public void refreshUpdateDisplays() {
+        XPlane xPlane = xPlaneProperty.get();
+        if (xPlane == null) return;
+        xPlane.getAircraftManager().reload();
+        xPlane.getSceneryManager().reload();
+        xPlane.getPluginManager().reload();
+        if (getSectionController(Section.HOME) instanceof HomeController home) {
+            home.refreshXPlaneUpdates();
+        }
     }
 
     @SneakyThrows

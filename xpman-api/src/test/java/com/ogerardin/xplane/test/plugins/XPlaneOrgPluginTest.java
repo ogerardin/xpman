@@ -2,12 +2,14 @@ package com.ogerardin.xplane.test.plugins;
 
 import com.ogerardin.xplane.XPlane;
 import com.ogerardin.xplane.plugins.XPlaneOrgPlugin;
+import com.ogerardin.xplane.util.HttpConfig;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -89,5 +91,31 @@ class XPlaneOrgPluginTest {
             assertSame(plugin.getUpdateProvider().orElseThrow(), plugin.getUpdateProvider().orElseThrow());
             assertEquals(1, requests.get());
         } finally { server.stop(0); }
+    }
+
+    @Test
+    void publicationPageIsRequestedWithConfiguredUserAgent() throws Exception {
+        var receivedUserAgent = new AtomicReference<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/page", exchange -> {
+            receivedUserAgent.set(exchange.getRequestHeaders().getFirst("User-Agent"));
+            respond(exchange, "<html>\"softwareVersion\": \"2.0\"</html>");
+        });
+        server.start();
+        try {
+            HttpConfig.userAgent.set(() -> "XPman-Test/1.0");
+            var binary = tempDir.resolve("Resources/plugins/Test/64/test.xpl");
+            Files.createDirectories(binary.getParent());
+            Files.writeString(binary, "");
+            var plugin = new XPlaneOrgPlugin(new XPlane(tempDir), binary, "Test", "Test",
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/page") {
+                @Override public String getVersion() { return "1.0"; }
+            };
+            plugin.getUpdateProvider().orElseThrow().checkForUpdates();
+            assertEquals("XPman-Test/1.0", receivedUserAgent.get());
+        } finally {
+            HttpConfig.userAgent.set(() -> HttpConfig.DEFAULT_USER_AGENT);
+            server.stop(0);
+        }
     }
 }

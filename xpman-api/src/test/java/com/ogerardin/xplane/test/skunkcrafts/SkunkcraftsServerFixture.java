@@ -18,6 +18,7 @@ public class SkunkcraftsServerFixture implements AutoCloseable {
 
     private final HttpServer server;
     private final Map<String, String> content = new ConcurrentHashMap<>();
+    private volatile boolean browserUserAgentOnly;
 
     private SkunkcraftsServerFixture(HttpServer server) {
         this.server = server;
@@ -44,7 +45,19 @@ public class SkunkcraftsServerFixture implements AutoCloseable {
     /** Makes a previously available endpoint return 404. */
     public void remove(String path) { content.remove(path); }
 
+    /** Emulates a CDN (e.g. cdn.colimata.com) that answers 403 unless the User-Agent looks like a browser's. */
+    public SkunkcraftsServerFixture requireBrowserUserAgent() {
+        browserUserAgentOnly = true;
+        return this;
+    }
+
     private void handle(HttpExchange exchange) throws IOException {
+        String userAgent = exchange.getRequestHeaders().getFirst("User-Agent");
+        if (browserUserAgentOnly && (userAgent == null || !userAgent.startsWith("Mozilla/"))) {
+            exchange.sendResponseHeaders(403, -1);
+            exchange.close();
+            return;
+        }
         String path = exchange.getRequestURI().getPath().replaceFirst("^/", "");
         String body = content.get(path);
         if (body == null) {

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 import lombok.experimental.UtilityClass;
 
+import com.ogerardin.xplane.util.HttpConfig;
 import com.ogerardin.xplane.util.progress.ProgressListener;
 
 import java.io.BufferedReader;
@@ -335,7 +336,7 @@ public class SkunkcraftsUpdater {
             if (record.lastModified() != null) conn.setRequestProperty("If-Modified-Since", record.lastModified());
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
-            conn.setRequestProperty("User-Agent", "XPman/1.0");
+            conn.setRequestProperty("User-Agent", HttpConfig.userAgent.get().get());
             return conn.getResponseCode() == 304;
         } catch (Exception e) {
             log.warn("Failed to revalidate {}: assuming unchanged", fileUrl, e);
@@ -401,6 +402,7 @@ public class SkunkcraftsUpdater {
             conn.setRequestMethod("HEAD");
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
+            conn.setRequestProperty("User-Agent", HttpConfig.userAgent.get().get());
             return conn.getResponseCode() == 200 ? conn.getContentLengthLong() : 0;
         } catch (Exception e) {
             log.warn("Failed to fetch file size for {}", url, e);
@@ -631,7 +633,7 @@ public class SkunkcraftsUpdater {
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(10000);
-        conn.setRequestProperty("User-Agent", "XPman/1.0");
+        conn.setRequestProperty("User-Agent", HttpConfig.userAgent.get().get());
 
         int status = conn.getResponseCode();
         if (status < 200 || status >= 300) {
@@ -659,7 +661,7 @@ public class SkunkcraftsUpdater {
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "XPman/1.0");
+            conn.setRequestProperty("User-Agent", HttpConfig.userAgent.get().get());
 
             int status = conn.getResponseCode();
             if (status < 200 || status >= 300) {

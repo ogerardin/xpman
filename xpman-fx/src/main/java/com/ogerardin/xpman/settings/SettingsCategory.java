@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 public enum SettingsCategory {
     GENERAL("General", "fth-settings", "/fxml/settings/general.fxml"),
+    WEB("Web", "fth-globe", "/fxml/settings/web.fxml"),
     TOOLS("Tools", "fth-tool", "/fxml/tools/tools.fxml");
 
     private final String label;

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.ogerardin.xpman.settings.WebController"
+      styleClass="settings-pane">
+    <Label text="User-Agent"/>
+    <TextField fx:id="userAgentTextField"/>
+    <Label styleClass="settings-hint" wrapText="true"
+           text="Identifier XPman sends when it contacts update servers and X-Plane.org. Change it only if an update check is rejected. Leave empty to restore the default."/>
+</VBox>

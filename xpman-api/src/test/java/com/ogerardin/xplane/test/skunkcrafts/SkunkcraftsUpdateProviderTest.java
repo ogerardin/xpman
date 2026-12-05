@@ -2,6 +2,7 @@ package com.ogerardin.xplane.test.skunkcrafts;
 
 import com.ogerardin.xplane.skunkcrafts.*;
 import com.ogerardin.xplane.update.*;
+import com.ogerardin.xplane.util.HttpConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
@@ -242,6 +243,70 @@ class SkunkcraftsUpdateProviderTest {
             assertEquals(UpdateChannel.BETA, provider.getStatus().offers().getFirst().channel());
             assertNull(provider.getStatus().offers().getFirst().version());
             assertNotNull(provider.getStatus().message());
+        }
+    }
+
+    @Test
+    void userAgentGatingCdnDoesNotFailTheUpdateCheck() throws Exception {
+        try (var server = SkunkcraftsServerFixture.start()) {
+            // cdn.colimata.com answers 403 to every non-browser User-Agent
+            server.requireBrowserUserAgent();
+            server.serve("skunkcrafts_updater.cfg", "version|2.0\n")
+                    .serve("skunkcrafts_updater_whitelist.txt", "file.txt||3\n");
+            var provider = new SkunkcraftsUpdateProvider(folder, config(server.baseUrl()), null, () -> "1.0", () -> true);
+            provider.checkForUpdates();
+            assertEquals(UpdateStatus.State.AVAILABLE, provider.getStatus().state());
+        }
+    }
+
+    @Test
+    void userAgentGatingCdnDoesNotBlockTheDownload() throws Exception {
+        try (var server = SkunkcraftsServerFixture.start()) {
+            server.requireBrowserUserAgent();
+            server.serve("skunkcrafts_updater.cfg", "version|2.0\n")
+                    .serve("skunkcrafts_updater_whitelist.txt", "file.txt||3\n")
+                    .serve("file.txt", "new");
+            Files.writeString(folder.resolve("skunkcrafts_updater.cfg"), "version|1.0\nmodule|" + server.baseUrl() + "\n");
+            var provider = new SkunkcraftsUpdateProvider(folder, config(server.baseUrl()), null, () -> "1.0", () -> true);
+            provider.checkForUpdates();
+            var action = (UpdateAction.Direct) provider.getStatus().offers().getFirst().action();
+            action.apply((p, m) -> {});
+            assertEquals("new", Files.readString(folder.resolve("file.txt")));
+        }
+    }
+
+    @Test
+    void updateCheckUsesConfiguredUserAgent() throws Exception {
+        HttpConfig.userAgent.set(() -> "XPman/1.0");
+        try (var server = SkunkcraftsServerFixture.start()) {
+            // the server rejects non-browser User-Agents: the configured one must be the one sent
+            server.requireBrowserUserAgent();
+            server.serve("skunkcrafts_updater_whitelist.txt", "file.txt||3\n");
+            var provider = new SkunkcraftsUpdateProvider(folder, config(server.baseUrl()), null, () -> "1.0", () -> true);
+            provider.checkForUpdates();
+            assertEquals(UpdateStatus.State.FAILED, provider.getStatus().state());
+        } finally {
+            HttpConfig.userAgent.set(() -> HttpConfig.DEFAULT_USER_AGENT);
+        }
+    }
+
+    @Test
+    void downloadUsesConfiguredUserAgent() throws Exception {
+        try (var server = SkunkcraftsServerFixture.start()) {
+            server.requireBrowserUserAgent();
+            server.serve("skunkcrafts_updater_whitelist.txt", "file.txt||3\n").serve("file.txt", "new");
+            Files.writeString(folder.resolve("skunkcrafts_updater.cfg"), "version|1.0\nmodule|" + server.baseUrl() + "\n");
+            var provider = new SkunkcraftsUpdateProvider(folder, config(server.baseUrl()), null, () -> "1.0", () -> true);
+            provider.checkForUpdates();
+            var action = (UpdateAction.Direct) provider.getStatus().offers().getFirst().action();
+            // the preference is read per request: switching it before applying must switch the header too
+            HttpConfig.userAgent.set(() -> "XPman/1.0");
+            try {
+                assertThrows(IOException.class, () -> action.apply((p, m) -> {}));
+            } finally {
+                HttpConfig.userAgent.set(() -> HttpConfig.DEFAULT_USER_AGENT);
+            }
+            assertFalse(Files.exists(folder.resolve("file.txt")));
         }
     }
 }

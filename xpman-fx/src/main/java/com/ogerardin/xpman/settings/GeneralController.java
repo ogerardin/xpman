@@ -1,9 +1,6 @@
 package com.ogerardin.xpman.settings;
 
-import com.ogerardin.xplane.XPlane;
 import com.ogerardin.xpman.XPmanFX;
-import com.ogerardin.xpman.panels.home.HomeController;
-import com.ogerardin.xpman.shell.Section;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
 import lombok.RequiredArgsConstructor;
@@ -35,20 +32,7 @@ public class GeneralController implements SettingsPage {
         config.setConfirmQuit(confirmQuitCheckBox.isSelected());
         config.setIgnoreBetaUpdates(ignoreBetaUpdatesCheckBox.isSelected());
         if (config.isIgnoreBetaUpdates() != wasIgnoringBetas) {
-            refreshUpdateDisplays();
-        }
-    }
-
-    /** The preference is read live, but already-rendered update displays need a reload to re-evaluate it. */
-    private void refreshUpdateDisplays() {
-        XPlane xPlane = mainController.xPlaneProperty().get();
-        if (xPlane == null) return;
-        // Manager reloads refresh provider discovery and re-render update badges and Home sections.
-        xPlane.getAircraftManager().reload();
-        xPlane.getSceneryManager().reload();
-        xPlane.getPluginManager().reload();
-        if (mainController.getSectionController(Section.HOME) instanceof HomeController home) {
-            home.refreshXPlaneUpdates();
+            mainController.refreshUpdateDisplays();
         }
     }
 }

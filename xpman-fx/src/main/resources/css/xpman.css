@@ -250,6 +250,10 @@
     -fx-spacing: 8px;
 }
 
+.settings-dialog .settings-hint {
+    -fx-text-fill: -color-fg-muted;
+}
+
 /* --- Empty state placeholder (icon + message) --- */
 .empty-state {
     -fx-alignment: center;

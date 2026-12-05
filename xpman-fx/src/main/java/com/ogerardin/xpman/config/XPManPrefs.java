@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.config;
 
 import com.google.gson.annotations.JsonAdapter;
+import com.ogerardin.xplane.util.HttpConfig;
 import com.ogerardin.xpman.scenery_organizer.SceneryClass;
 import com.ogerardin.xpman.scenery_organizer.SceneryClassesAdapter;
 import com.ogerardin.xpman.settings.SettingsCategory;
@@ -24,6 +25,8 @@ public class XPManPrefs extends JfxAppPrefs {
     String theme = "dark";
 
     boolean ignoreBetaUpdates = false;
+
+    String userAgent = HttpConfig.DEFAULT_USER_AGENT;
 
     WindowPosition settingsPosition;
 
