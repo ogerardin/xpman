@@ -3,6 +3,8 @@ package com.ogerardin.xpman.util.jfx.menu;
 import com.ogerardin.xplane.util.Maps;
 import com.ogerardin.xpman.util.SpelUtil;
 import com.ogerardin.xpman.util.jfx.menu.annotation.ForEach;
+import com.ogerardin.xpman.util.jfx.menu.annotation.IdentityComparator;
+import com.ogerardin.xpman.util.jfx.menu.annotation.NaturalOrderComparator;
 import com.ogerardin.xpman.util.jfx.menu.annotation.Value;
 import javafx.beans.binding.Bindings;
 import javafx.scene.control.Menu;
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 
 /**
@@ -53,9 +56,30 @@ public class ForEachMenuItem<T> extends Menu {
             log.debug("Adding item {}", menuItem);
             getItems().add(menuItem);
         }
+        Comparator<? super MenuItem> comparator = comparatorFor(forEach);
+        if (comparator != null) {
+            getItems().sort(comparator);
+        }
 
         // hide this Menu when there are no children
         visibleProperty().bind(Bindings.isNotEmpty(getItems()));
+    }
+
+    /**
+     * The comparator to sort the generated items with: the explicit {@link ForEach#comparator()}, else
+     * {@link NaturalOrderComparator} when {@link ForEach#sort()} is set, else null to keep iteration order.
+     */
+    public static Comparator<? super MenuItem> comparatorFor(ForEach forEach) {
+        Class<? extends Comparator<? super MenuItem>> comparatorClass = forEach.comparator();
+        if (comparatorClass == IdentityComparator.class) {
+            return forEach.sort() ? new NaturalOrderComparator() : null;
+        }
+        try {
+            return comparatorClass.getConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            log.warn("Failed to instantiate comparator {}, items left unsorted", comparatorClass.getName(), e);
+            return null;
+        }
     }
 
     /**

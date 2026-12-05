@@ -1,9 +1,12 @@
 package com.ogerardin.xpman.util.jfx.menu.annotation;
 
+import javafx.scene.control.MenuItem;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.Comparator;
 
 /**
  * Indicates that the annotated method is to generate a group of actions, one for each item in the Iterable returned
@@ -43,4 +46,12 @@ public @interface ForEach {
     /** The action name as a SpEL expression. Evaluated with the target object as context root and the current
      * Iterable item in a variable named as specified by {@link #itemVariableName()} */
     String itemLabel() default "item.toString()";
+
+    /** Whether to sort the generated items by label in natural order; shortcut for
+     * {@code comparator = NaturalOrderComparator.class}. Ignored when {@link #comparator()} is set. */
+    boolean sort() default false;
+
+    /** Comparator class to sort the generated items with; it must have a public no-arg constructor.
+     * The default means no sorting unless {@link #sort()} is true. */
+    Class<? extends Comparator<? super MenuItem>> comparator() default IdentityComparator.class;
 }

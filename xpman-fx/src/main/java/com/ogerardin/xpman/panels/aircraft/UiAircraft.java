@@ -142,7 +142,7 @@ Press OK to continue.'
     }
 
     @Order(40)
-    @ForEach(group = "Manuals", iterable = "manuals.entrySet()", itemLabel = "#item.key")
+    @ForEach(group = "Manuals", iterable = "manuals.entrySet()", itemLabel = "#item.key", sort = true)
     public void openManual(@Value("#item.value") Path path) {
         Platforms.getCurrent().openFile(path);
     }
