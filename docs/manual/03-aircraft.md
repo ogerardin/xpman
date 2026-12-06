@@ -15,13 +15,13 @@ Hover over a card to reveal its actions. Choose **Inspect** to review findings, 
 
 ## Switch ACF configurations
 
-Some aircraft include alternate `.acf` configurations in subfolders, such as a VR setup. XPman keeps these files out of the aircraft list and makes them available from the aircraft card.
+Some aircraft include alternate `.acf` configurations in subfolders, such as a VR setup. An alternate can also be a `.zip` archive that holds a single `.acf` file, such as the variants in the `CUSTOMIZE` folder of the Colimata Concorde. XPman keeps these files out of the aircraft list and makes them available from the aircraft card.
 
 1. Right-click the aircraft card and open **ACF alternatives**.
 2. Choose **Switch to** and the desired alternate, for example `ACF for VR/a330.acf`.
 3. Reload or reselect the aircraft in X-Plane to use the selected configuration.
 
-XPman switches only the selected aircraft variant, leaves the alternate files in place, and keeps a backup of the original ACF. Choose **Switch back to standard ACF** to restore it. If the active ACF was changed outside XPman or a backup conflict is found, XPman refuses to restore rather than overwrite files.
+XPman switches only the selected aircraft variant, leaves the alternate files in place, and keeps a backup of the original ACF. For a zipped alternate, XPman extracts the `.acf` and leaves the archive unchanged. Choose **Switch back to standard ACF** to restore it. If the active ACF was changed outside XPman or a backup conflict is found, XPman refuses to restore rather than overwrite files.
 
 ## Uninstall an aircraft
 

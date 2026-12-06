@@ -24,15 +24,16 @@ import org.apache.commons.text.WordUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URL;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * An X-Plane aircraft, identified by its {@code .acf} file.
@@ -144,17 +145,40 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
         return getAcfFile().getFile().getParent().getFileName().toString().equals("Extra Aircraft");
     }
 
-    /** ACF files nested below this aircraft folder, available as alternate configurations. */
+    /** Alternate configurations nested below this aircraft folder: ACF files, or zip archives holding a single ACF. */
     @SneakyThrows
     public List<Path> getAlternateAcfFiles() {
         Path aircraftFolder = getAcfFile().getFile().getParent();
         return FileUtils.findFiles(aircraftFolder,
-                        file -> file.getFileName().toString().endsWith(".acf")
-                                && !file.getFileName().toString().matches(".*_AI\\.acf$")
-                                && !file.getParent().equals(aircraftFolder))
+                        file -> !file.getParent().equals(aircraftFolder) && isAlternateAcf(file))
                 .stream()
                 .sorted()
                 .toList();
+    }
+
+    private static boolean isAlternateAcf(Path file) {
+        String name = file.getFileName().toString();
+        return name.endsWith(".zip") ? zippedAcfEntry(file) != null : isAlternateAcfName(name);
+    }
+
+    private static boolean isAlternateAcfName(String name) {
+        return name.endsWith(".acf") && !name.matches(".*_AI\\.acf$");
+    }
+
+    /** The ACF of a zip archive, or null when the archive cannot be read or does not hold that ACF alone. */
+    private static ZipEntry zippedAcfEntry(Path zipFile) {
+        try (ZipFile zip = new ZipFile(zipFile.toFile())) {
+            return zippedAcfEntry(zip);
+        } catch (IOException _) {
+            return null;
+        }
+    }
+
+    // shortcut: the ACF must be the zip's only file, so __MACOSX junk hides it; relax if a real aircraft ships that way
+    private static ZipEntry zippedAcfEntry(ZipFile zip) {
+        var files = zip.stream().filter(Predicate.not(ZipEntry::isDirectory)).toList();
+        ZipEntry only = files.size() == 1 ? files.getFirst() : null;
+        return only != null && !only.getName().contains("/") && isAlternateAcfName(only.getName()) ? only : null;
     }
 
     /** True when XPman has a standard ACF backup and the active file still matches a known alternate. */
@@ -236,21 +260,30 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
     }
 
     private boolean matchesAlternateAcf(Path active) throws IOException {
+        byte[] activeBytes = Files.readAllBytes(active);
         for (Path alternate : getAlternateAcfFiles()) {
-            if (Files.isRegularFile(alternate) && Files.mismatch(active, alternate) == -1) {
+            if (Files.isRegularFile(alternate) && Arrays.equals(activeBytes, readAlternateAcf(alternate))) {
                 return true;
             }
         }
         return false;
     }
 
-    private static void stageReplacement(Path source, Path replacement, Path active) throws IOException {
-        Files.copy(active, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-        try (InputStream input = Files.newInputStream(source);
-             OutputStream output = Files.newOutputStream(replacement,
-                     StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            input.transferTo(output);
+    /** The ACF content of an alternate: the file itself, or the ACF entry of a zip archive. */
+    private static byte[] readAlternateAcf(Path alternate) throws IOException {
+        if (!alternate.getFileName().toString().endsWith(".zip")) {
+            return Files.readAllBytes(alternate);
         }
+        try (ZipFile zip = new ZipFile(alternate.toFile());
+             InputStream input = zip.getInputStream(Objects.requireNonNull(zippedAcfEntry(zip)))) {
+            return input.readAllBytes();
+        }
+    }
+
+    private static void stageReplacement(Path source, Path replacement, Path active) throws IOException {
+        // seeded from the active file so the replacement keeps its permissions
+        Files.copy(active, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+        Files.write(replacement, readAlternateAcf(source));
     }
 
     private static void moveReplacing(Path source, Path target) throws IOException {
