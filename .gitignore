@@ -12,3 +12,4 @@ release-artifacts/
 .sonar-classpath.txt
 *.sonar-classpath.txt
 .collect-sonar-deps.sh
+/docs/superpowers/
