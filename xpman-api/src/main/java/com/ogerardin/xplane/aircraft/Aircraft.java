@@ -195,6 +195,20 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
         }
     }
 
+    /** Whether an alternate ACF is active, taken once like the update status it filters. */
+    @Getter(lazy = true, value = AccessLevel.PRIVATE)
+    private final boolean alternateAcfActive = canRestoreStandardAcf();
+
+    /** Hides update offers while an alternate ACF is active: the publisher's ACF then differs on purpose, and updating would overwrite the alternate. */
+    @Override
+    public UpdateStatus getUpdateStatus() {
+        UpdateStatus status = Updatable.super.getUpdateStatus();
+        // shortcut: every update stays hidden until the user switches back, instead of updating around the alternate; upgrade if that proves annoying
+        return status.offers().isEmpty() || !isAlternateAcfActive() ? status
+                : new UpdateStatus(UpdateStatus.State.CURRENT, status.installedVersion(), status.latestVersion(), List.of(),
+                        "an alternate ACF is active. Switch back to the standard ACF to update.");
+    }
+
     /**
      * Replaces this aircraft variant's ACF with a nested alternate, keeping the original in a hidden sibling backup.
      * The nested source remains untouched, and a pre-existing backup is never overwritten.

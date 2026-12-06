@@ -3,6 +3,11 @@ package com.ogerardin.xplane.test.aircraft;
 import com.ogerardin.xplane.XPlane;
 import com.ogerardin.xplane.aircraft.Aircraft;
 import com.ogerardin.xplane.file.AcfFile;
+import com.ogerardin.xplane.update.UpdateAction;
+import com.ogerardin.xplane.update.UpdateChannel;
+import com.ogerardin.xplane.update.UpdateOffer;
+import com.ogerardin.xplane.update.UpdateProvider;
+import com.ogerardin.xplane.update.UpdateStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -219,6 +226,52 @@ class AircraftAlternateAcfTest {
         assertThrows(IOException.class, aircraft::restoreStandardAcf);
         assertThat(Files.readString(standard), is("manual edit"));
         assertThat(aircraft.canRestoreStandardAcf(), is(false));
+    }
+
+    @Test
+    void hidesUpdateOffersWhileAnAlternateAcfIsActive() throws Exception {
+        Path aircraftFolder = Files.createDirectories(tempDir.resolve("Aircraft/Plane"));
+        Path standard = Files.writeString(aircraftFolder.resolve("plane.acf"), "standard");
+        Path alternate = Files.writeString(
+                Files.createDirectories(aircraftFolder.resolve("VR")).resolve("plane.acf"), "vr");
+        assertThat(aircraftWithUpdateOffer(standard).isUpdateAvailable(), is(true));
+
+        aircraftWithUpdateOffer(standard).switchToAlternateAcf(alternate);
+        Aircraft switched = aircraftWithUpdateOffer(standard);
+
+        assertThat(switched.isUpdateAvailable(), is(false));
+        assertThat(switched.getUpdateStatus().message(),
+                is("an alternate ACF is active. Switch back to the standard ACF to update."));
+    }
+
+    @Test
+    void showsUpdateOffersAgainOnceTheStandardAcfIsRestored() throws Exception {
+        Path aircraftFolder = Files.createDirectories(tempDir.resolve("Aircraft/Plane"));
+        Path standard = Files.writeString(aircraftFolder.resolve("plane.acf"), "standard");
+        Path alternate = Files.writeString(
+                Files.createDirectories(aircraftFolder.resolve("VR")).resolve("plane.acf"), "vr");
+        Aircraft aircraft = aircraftWithUpdateOffer(standard);
+        aircraft.switchToAlternateAcf(alternate);
+        aircraft.restoreStandardAcf();
+
+        assertThat(aircraftWithUpdateOffer(standard).isUpdateAvailable(), is(true));
+    }
+
+    /** An aircraft whose update provider always offers a release update. */
+    private Aircraft aircraftWithUpdateOffer(Path acf) throws Exception {
+        return new Aircraft(new XPlane(tempDir), new AcfFile(acf)) {
+            @Override
+            protected Optional<UpdateProvider> loadUpdateProvider() {
+                return Optional.of(new UpdateProvider() {
+                    @Override public String getName() { return "Test"; }
+                    @Override public void checkForUpdates() { }
+                    @Override public UpdateStatus getStatus() {
+                        return new UpdateStatus(UpdateStatus.State.AVAILABLE, "1.0", "2.0",
+                                List.of(new UpdateOffer(UpdateChannel.RELEASE, "2.0", (UpdateAction.Direct) _ -> { })), null);
+                    }
+                });
+            }
+        };
     }
 
     /** Zips name and content pairs into {@code zipFile}, creating its parent folder; a name ending in {@code /} is a directory entry. */

@@ -21,7 +21,7 @@ Some aircraft include alternate `.acf` configurations in subfolders, such as a V
 2. Choose **Switch to** and the desired alternate, for example `ACF for VR/a330.acf`.
 3. Reload or reselect the aircraft in X-Plane to use the selected configuration.
 
-XPman switches only the selected aircraft variant, leaves the alternate files in place, and keeps a backup of the original ACF. For a zipped alternate, XPman extracts the `.acf` and leaves the archive unchanged. Choose **Switch back to standard ACF** to restore it. If the active ACF was changed outside XPman or a backup conflict is found, XPman refuses to restore rather than overwrite files.
+XPman switches only the selected aircraft variant, leaves the alternate files in place, and keeps a backup of the original ACF. For a zipped alternate, XPman extracts the `.acf` and leaves the archive unchanged. Choose **Switch back to standard ACF** to restore it. While an alternate is active, XPman shows no updates for the aircraft, because the publisher's files then differ from yours on purpose. Switch back to the standard ACF to check for and install updates. If the active ACF was changed outside XPman or a backup conflict is found, XPman refuses to restore rather than overwrite files. Editing the active ACF while an alternate is active, for example in **Properties** or in Plane Maker, has the same effect: XPman no longer recognizes the alternate, shows updates for the aircraft again, and installing one replaces the edited file.
 
 ## Uninstall an aircraft
 
