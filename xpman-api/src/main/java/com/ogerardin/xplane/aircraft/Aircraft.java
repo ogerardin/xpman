@@ -23,17 +23,11 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.text.WordUtils;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * An X-Plane aircraft, identified by its {@code .acf} file.
@@ -145,168 +139,12 @@ public class Aircraft extends XPlaneObject implements Inspectable, Uninstallable
         return getAcfFile().getFile().getParent().getFileName().toString().equals("Extra Aircraft");
     }
 
-    /** Alternate configurations nested below this aircraft folder: ACF files, or zip archives holding a single ACF. */
-    @SneakyThrows
-    public List<Path> getAlternateAcfFiles() {
-        Path aircraftFolder = getAcfFile().getFile().getParent();
-        return FileUtils.findFiles(aircraftFolder,
-                        file -> !file.getParent().equals(aircraftFolder) && isAlternateAcf(file))
-                .stream()
-                .sorted()
-                .toList();
-    }
-
-    private static boolean isAlternateAcf(Path file) {
-        String name = file.getFileName().toString();
-        return name.endsWith(".zip") ? zippedAcfEntry(file) != null : isAlternateAcfName(name);
-    }
-
-    private static boolean isAlternateAcfName(String name) {
-        return name.endsWith(".acf") && !name.matches(".*_AI\\.acf$");
-    }
-
-    /** The ACF of a zip archive, or null when the archive cannot be read or does not hold that ACF alone. */
-    private static ZipEntry zippedAcfEntry(Path zipFile) {
-        try (ZipFile zip = new ZipFile(zipFile.toFile())) {
-            return zippedAcfEntry(zip);
-        } catch (IOException _) {
-            return null;
-        }
-    }
-
-    // shortcut: the ACF must be the zip's only file, so __MACOSX junk hides it; relax if a real aircraft ships that way
-    private static ZipEntry zippedAcfEntry(ZipFile zip) {
-        var files = zip.stream().filter(Predicate.not(ZipEntry::isDirectory)).toList();
-        ZipEntry only = files.size() == 1 ? files.getFirst() : null;
-        return only != null && !only.getName().contains("/") && isAlternateAcfName(only.getName()) ? only : null;
-    }
-
-    /** True when XPman has a standard ACF backup and the active file still matches a known alternate. */
-    public boolean canRestoreStandardAcf() {
-        Path backup = standardAcfBackup();
-        Path active = getAcfFile().getFile();
-        if (!Files.isRegularFile(backup) || !Files.isRegularFile(active)) {
-            return false;
-        }
-        try {
-            return matchesAlternateAcf(active);
-        } catch (IOException _) {
-            return false;
-        }
-    }
-
-    /** Whether an alternate ACF is active, taken once like the update status it filters. */
-    @Getter(lazy = true, value = AccessLevel.PRIVATE)
-    private final boolean alternateAcfActive = canRestoreStandardAcf();
-
-    /** Hides update offers while an alternate ACF is active: the publisher's ACF then differs on purpose, and updating would overwrite the alternate. */
-    @Override
-    public UpdateStatus getUpdateStatus() {
-        UpdateStatus status = Updatable.super.getUpdateStatus();
-        // shortcut: every update stays hidden until the user switches back, instead of updating around the alternate; upgrade if that proves annoying
-        return status.offers().isEmpty() || !isAlternateAcfActive() ? status
-                : new UpdateStatus(UpdateStatus.State.CURRENT, status.installedVersion(), status.latestVersion(), List.of(),
-                        "an alternate ACF is active. Switch back to the standard ACF to update.");
-    }
-
-    /**
-     * Replaces this aircraft variant's ACF with a nested alternate, keeping the original in a hidden sibling backup.
-     * The nested source remains untouched, and a pre-existing backup is never overwritten.
-     */
-    public void switchToAlternateAcf(Path alternateAcf) throws IOException {
-        Path active = getAcfFile().getFile().toAbsolutePath().normalize();
-        Path alternate = alternateAcf.toAbsolutePath().normalize();
-        if (!getAlternateAcfFiles().stream()
-                .map(Path::toAbsolutePath)
-                .map(Path::normalize)
-                .anyMatch(alternate::equals)) {
-            throw new IOException("The selected ACF is not an alternate of this aircraft.");
-        }
-        if (!Files.isRegularFile(active) || !Files.isRegularFile(alternate)) {
-            throw new IOException("The active or selected ACF file is missing.");
-        }
-
-        Path backup = standardAcfBackup();
-        boolean createdBackup = false;
-        Path replacement = Files.createTempFile(active.getParent(), ".xpman-acf-", ".tmp");
-        try {
-            stageReplacement(alternate, replacement, active);
-            if (Files.exists(backup)) {
-                if (!Files.isRegularFile(backup) || !matchesAlternateAcf(active)) {
-                    throw new IOException("The standard ACF backup conflicts with the active aircraft file.");
-                }
-            } else {
-                Files.copy(active, backup, StandardCopyOption.COPY_ATTRIBUTES);
-                createdBackup = true;
-            }
-            moveReplacing(replacement, active);
-        } catch (IOException e) {
-            if (createdBackup && Files.exists(backup) && Files.mismatch(active, backup) == -1) {
-                Files.deleteIfExists(backup);
-            }
-            throw e;
-        } finally {
-            Files.deleteIfExists(replacement);
-        }
-    }
-
-    /** Restores the original ACF, refusing to overwrite an active file changed outside XPman. */
-    public void restoreStandardAcf() throws IOException {
-        Path active = getAcfFile().getFile().toAbsolutePath().normalize();
-        Path backup = standardAcfBackup();
-        if (!Files.isRegularFile(backup) || !Files.isRegularFile(active) || !matchesAlternateAcf(active)) {
-            throw new IOException("The active ACF or its XPman standard backup is missing or has changed.");
-        }
-
-        Path replacement = Files.createTempFile(active.getParent(), ".xpman-acf-", ".tmp");
-        try {
-            Files.copy(backup, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-            moveReplacing(replacement, active);
-            Files.delete(backup);
-        } finally {
-            Files.deleteIfExists(replacement);
-        }
-    }
-
-    private Path standardAcfBackup() {
-        Path active = getAcfFile().getFile();
-        return active.resolveSibling("." + active.getFileName() + ".xpman-standard");
-    }
-
-    private boolean matchesAlternateAcf(Path active) throws IOException {
-        byte[] activeBytes = Files.readAllBytes(active);
-        for (Path alternate : getAlternateAcfFiles()) {
-            if (Files.isRegularFile(alternate) && Arrays.equals(activeBytes, readAlternateAcf(alternate))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** The ACF content of an alternate: the file itself, or the ACF entry of a zip archive. */
-    private static byte[] readAlternateAcf(Path alternate) throws IOException {
-        if (!alternate.getFileName().toString().endsWith(".zip")) {
-            return Files.readAllBytes(alternate);
-        }
-        try (ZipFile zip = new ZipFile(alternate.toFile());
-             InputStream input = zip.getInputStream(Objects.requireNonNull(zippedAcfEntry(zip)))) {
-            return input.readAllBytes();
-        }
-    }
-
-    private static void stageReplacement(Path source, Path replacement, Path active) throws IOException {
-        // seeded from the active file so the replacement keeps its permissions
-        Files.copy(active, replacement, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-        Files.write(replacement, readAlternateAcf(source));
-    }
-
-    private static void moveReplacing(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException _) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
+    /** One manager per aircraft file that can be switched to an alternate kept below the aircraft folder. */
+    @Getter(lazy = true)
+    private final List<AlternateFileManager> alternateFileManagers = Arrays.stream(AlternateFileType.values())
+            .map(type -> new AlternateFileManager(type, getAcfDerivedFile(type.getSuffix())))
+            .filter(manager -> Files.isRegularFile(manager.rootFile()))
+            .toList();
 
     public Category getCategory() {
         return Arrays.stream(Category.values())

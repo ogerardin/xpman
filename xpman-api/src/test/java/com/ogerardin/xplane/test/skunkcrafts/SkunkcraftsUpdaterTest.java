@@ -2,6 +2,7 @@ package com.ogerardin.xplane.test.skunkcrafts;
 
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsChannelStatus;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsConfig;
+import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateSummary;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdater;
 import com.ogerardin.xplane.skunkcrafts.WhitelistEntry;
 import org.junit.jupiter.api.Test;
@@ -260,6 +261,107 @@ class SkunkcraftsUpdaterTest {
         List<WhitelistEntry> toUpdate = SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, ignoreSet);
 
         assertThat(toUpdate, is(empty()));
+    }
+
+    @Test
+    void testFileIsCurrentWhenItsStandardBackupMatchesTheManifest() throws IOException {
+        Files.writeString(tempDir.resolve("plane.acf"), "alternate");
+        Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "standard");
+        List<WhitelistEntry> whitelist = List.of(new WhitelistEntry("plane.acf", crcOf("standard"), null));
+
+        assertThat(SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, Set.of()),
+                is(empty()));
+    }
+
+    @Test
+    void testFileIsOutdatedWhenNeitherItNorItsBackupMatchesTheManifest() throws IOException {
+        Files.writeString(tempDir.resolve("plane.acf"), "alternate");
+        Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "standard");
+        List<WhitelistEntry> whitelist = List.of(new WhitelistEntry("plane.acf", crcOf("published"), null));
+
+        assertThat(SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, Set.of()),
+                hasSize(1));
+    }
+
+    @Test
+    void testFileIsCurrentWhenItMatchesTheManifestWhateverItsBackupHolds() throws IOException {
+        Files.writeString(tempDir.resolve("plane.acf"), "published");
+        Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "older");
+        List<WhitelistEntry> whitelist = List.of(new WhitelistEntry("plane.acf", crcOf("published"), null));
+
+        assertThat(SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, Set.of()),
+                is(empty()));
+    }
+
+    @Test
+    void testSizeOnlyEntryIsCurrentWhenItsStandardBackupHasTheListedSize() throws IOException {
+        Files.writeString(tempDir.resolve("plane.acf"), "alternate content");
+        Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "standard");
+        List<WhitelistEntry> whitelist = List.of(new WhitelistEntry("plane.acf", null, (long) "standard".length()));
+
+        assertThat(SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, Set.of()),
+                is(empty()));
+    }
+
+    @Test
+    void testMissingFileIsOutdatedEvenWhenItsBackupMatches() throws IOException {
+        Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "standard");
+        List<WhitelistEntry> whitelist = List.of(new WhitelistEntry("plane.acf", crcOf("standard"), null));
+
+        assertThat(SkunkcraftsUpdater.computeFilesToUpdate(tempDir, "http://localhost:1/", whitelist, Set.of()),
+                hasSize(1));
+    }
+
+    @Test
+    void testDownloadingAFileDeletesItsStandardBackup() throws Exception {
+        try (SkunkcraftsServerFixture server = SkunkcraftsServerFixture.start().serve("plane.acf", "published")) {
+            Path active = Files.writeString(tempDir.resolve("plane.acf"), "alternate");
+            Path backup = Files.writeString(tempDir.resolve(".plane.acf.xpman-standard"), "older");
+            Path other = Files.writeString(tempDir.resolve(".other.txt.xpman-standard"), "untouched");
+            List<WhitelistEntry> toUpdate = List.of(new WhitelistEntry("plane.acf", crcOf("published"), null));
+
+            SkunkcraftsUpdater.downloadAndApply(tempDir, server.baseUrl(), toUpdate, (_, _) -> { });
+
+            assertThat(Files.readString(active), is("published"));
+            assertThat(Files.exists(backup), is(false));
+            assertThat(Files.readString(other), is("untouched"));
+        }
+    }
+
+    @Test
+    void testSummaryListsTheFilesTheUpdateWillRevertFromAnAlternate() throws Exception {
+        try (SkunkcraftsServerFixture server = SkunkcraftsServerFixture.start().serve(
+                "skunkcrafts_updater_whitelist.txt", """
+                        reverted.acf|%d|9
+                        plain.txt|%d|9
+                        sub/nested.txt|%d|9
+                        kept.acf|%d|8
+                        """.formatted(crcOf("published1"), crcOf("published2"), crcOf("published3"), crcOf("standard")))) {
+            Files.writeString(tempDir.resolve("reverted.acf"), "alternate");
+            Files.writeString(tempDir.resolve(".reverted.acf.xpman-standard"), "standard");
+            Files.writeString(tempDir.resolve("plain.txt"), "local");
+            Files.writeString(Files.createDirectories(tempDir.resolve("sub")).resolve("nested.txt"), "local");
+            Files.writeString(tempDir.resolve("sub/.nested.txt.xpman-standard"), "standard");
+            Files.writeString(tempDir.resolve("kept.acf"), "alternate");
+            Files.writeString(tempDir.resolve(".kept.acf.xpman-standard"), "standard");
+            var config = new SkunkcraftsConfig("Test", "1.0", server.baseUrl(), null, false, false, true);
+
+            SkunkcraftsUpdateSummary summary = SkunkcraftsUpdater.computeFilesToUpdateSummary(tempDir, config);
+
+            assertThat(summary.fileCount(), is(3));
+            assertThat(summary.revertedFiles(), containsInAnyOrder("reverted.acf", "sub/nested.txt"));
+        }
+    }
+
+    @Test
+    void testSummaryListsNoRevertedFileWhenNoBackupExists() throws Exception {
+        try (SkunkcraftsServerFixture server = SkunkcraftsServerFixture.start().serve(
+                "skunkcrafts_updater_whitelist.txt", "plain.txt|%d|9\n".formatted(crcOf("published")))) {
+            Files.writeString(tempDir.resolve("plain.txt"), "local");
+            var config = new SkunkcraftsConfig("Test", "1.0", server.baseUrl(), null, false, false, true);
+
+            assertThat(SkunkcraftsUpdater.computeFilesToUpdateSummary(tempDir, config).revertedFiles(), is(empty()));
+        }
     }
 
     @Test

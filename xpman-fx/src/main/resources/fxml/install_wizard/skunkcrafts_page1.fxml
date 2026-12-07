@@ -55,6 +55,8 @@
                     </GridPane>
                     <Separator/>
                     <Label fx:id="filesCountLabel" wrapText="true" maxWidth="Infinity"/>
+                    <Label fx:id="revertWarningLabel" wrapText="true" maxWidth="Infinity" visible="false"
+                           managed="false" style="-fx-text-fill: -color-warning-emphasis;"/>
                 </VBox>
             </content>
         </ScrollPane>

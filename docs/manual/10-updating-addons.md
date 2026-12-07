@@ -5,7 +5,7 @@ XPman checks supported update providers and shows the available action. The acti
 - **Update** — Review and install a Skunkcrafts update in XPman.
 - **Open download page** — Open the publisher's page to download and install the update yourself. Reload the management panel after installing it.
 
-You can find these actions on the Home dashboard and, where available, on aircraft cards, scenery rows, and plugin or script rows. Disabled plugins, scenery, and FlyWithLua scripts are excluded from update offers, and so are aircraft with an alternate ACF active (see [Aircraft](03-aircraft.md)).
+You can find these actions on the Home dashboard and, where available, on aircraft cards, scenery rows, and plugin or script rows. Disabled plugins, scenery, and FlyWithLua scripts are excluded from update offers. An aircraft with an alternate ACF or VR config active is still offered updates, but installing one reverts the alternate; see [Aircraft](03-aircraft.md).
 
 ## Install a Skunkcrafts update
 

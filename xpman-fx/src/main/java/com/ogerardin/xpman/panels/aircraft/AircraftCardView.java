@@ -66,7 +66,7 @@ public class AircraftCardView extends VBox {
 
         FlowPane badges = new FlowPane(6, 6);
         badges.getStyleClass().add("aircraft-card-badges");
-        Optional.ofNullable(uiAircraft.getVersion())
+        Optional.ofNullable(uiAircraft.getInstalledVersion())
                 .filter(v -> !v.isBlank())
                 .map(AircraftCardView::badge)
                 .ifPresent(badges.getChildren()::add);

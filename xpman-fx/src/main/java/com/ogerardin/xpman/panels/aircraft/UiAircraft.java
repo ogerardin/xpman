@@ -2,6 +2,7 @@ package com.ogerardin.xpman.panels.aircraft;
 
 import com.ogerardin.xplane.Uninstallable;
 import com.ogerardin.xplane.aircraft.Aircraft;
+import com.ogerardin.xplane.aircraft.AlternateFileManager;
 import com.ogerardin.xplane.inspection.Inspectable;
 import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.util.platform.Platforms;
@@ -23,11 +24,9 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** UI wrapper around {@link Aircraft} that exposes context-menu actions (reveal, uninstall, inspect, properties, etc.) via annotations. */
 @Data
@@ -35,15 +34,18 @@ import java.util.stream.Collectors;
 @ToString(includeFieldNames = false, onlyExplicitlyIncluded = true)
 public class UiAircraft {
 
-    /** Keeps model-level ACF operations from becoming generic context-menu actions via delegation. */
-    private interface AircraftAcfActions {
-        List<Path> getAlternateAcfFiles();
-        boolean canRestoreStandardAcf();
-        void switchToAlternateAcf(Path alternateAcf) throws IOException;
-        void restoreStandardAcf() throws IOException;
+    /** An entry of the Alternatives submenu: switching to {@code alternate}, or back to the standard file when it is null. */
+    public record AlternateAction(String label, AlternateFileManager manager, Path alternate) {
+        public void run() throws IOException {
+            if (alternate == null) {
+                manager.restoreStandard();
+            } else {
+                manager.switchTo(alternate);
+            }
+        }
     }
 
-    @Delegate(excludes = {Inspectable.class, Uninstallable.class, AircraftAcfActions.class})
+    @Delegate(excludes = {Inspectable.class, Uninstallable.class})
     @ToString.Include
     @EqualsAndHashCode.Include
     protected final Aircraft aircraft;
@@ -91,33 +93,29 @@ public class UiAircraft {
 
     @SuppressWarnings("unused")
     @Order(14)
-    @ForEach(group = "ACF alternatives", iterable = "alternateAcfActions.entrySet()", itemLabel = "#item.value")
-    public void switchToAlternateAcf(@Value("#item.key") Path alternateAcf) throws IOException {
-        aircraft.switchToAlternateAcf(alternateAcf);
+    @ForEach(group = "Alternatives", iterable = "alternateActions", itemLabel = "#item.label")
+    public void runAlternateAction(@Value("#item") AlternateAction action) throws IOException {
+        action.run();
         getXPlane().getAircraftManager().reload();
     }
 
-    public Map<Path, String> getAlternateAcfActions() {
+    /** For each kind of file that has alternates: switching back to the standard file when XPman holds its backup, then switching to each alternate. */
+    public List<AlternateAction> getAlternateActions() {
         Path aircraftFolder = aircraft.getAcfFile().getFile().getParent();
-        return aircraft.getAlternateAcfFiles().stream()
-                .collect(Collectors.toMap(
-                        Function.identity(),
-                        alternate -> "Switch to " + aircraftFolder.relativize(alternate).toString().replace('\\', '/'),
-                        (first, _) -> first,
-                        LinkedHashMap::new));
-    }
-
-    public boolean isCanRestoreStandardAcf() {
-        return aircraft.canRestoreStandardAcf();
-    }
-
-    @SuppressWarnings("unused")
-    @Order(16)
-    @Label("'Switch back to standard ACF'")
-    @EnabledIf("canRestoreStandardAcf")
-    public void switchBackToStandardAcf() throws IOException {
-        aircraft.restoreStandardAcf();
-        getXPlane().getAircraftManager().reload();
+        return aircraft.getAlternateFileManagers().stream()
+                .flatMap(manager -> {
+                    String kind = manager.type().getDisplayName();
+                    Stream<AlternateAction> switchBack = manager.canRestore()
+                            ? Stream.of(new AlternateAction("Switch back to standard " + kind, manager, null))
+                            : Stream.empty();
+                    Stream<AlternateAction> switchTo = manager.findAlternates().stream()
+                            .map(alternate -> new AlternateAction(
+                                    "Switch to " + kind + ": "
+                                            + aircraftFolder.relativize(alternate).toString().replace('\\', '/'),
+                                    manager, alternate));
+                    return Stream.concat(switchBack, switchTo);
+                })
+                .toList();
     }
 
     @SuppressWarnings("unused")

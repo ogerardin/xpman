@@ -1,6 +1,7 @@
 package com.ogerardin.xplane.skunkcrafts;
 
 import com.google.gson.Gson;
+import com.ogerardin.xplane.aircraft.AlternateFileManager;
 import lombok.extern.slf4j.Slf4j;
 import lombok.experimental.UtilityClass;
 
@@ -312,6 +313,9 @@ public class SkunkcraftsUpdater {
             if (remoteCRC == CRC_SENTINEL_MISSING || remoteCRC == CRC_SENTINEL_SKIP) return false;
             long localCRC = computeCRC32(localFile);
             if (localCRC == remoteCRC) return false;
+            // An alternate is active: the file differs on purpose, so judge the standard version it replaced
+            Path backup = AlternateFileManager.standardBackup(localFile);
+            if (Files.isRegularFile(backup) && computeCRC32(backup) == remoteCRC) return false;
             // The manifest disagrees with the local file: if we previously proved this entry stale
             // and the local file still matches what the repository then served, the file is current
             // unless the repository now serves different bytes.
@@ -321,7 +325,9 @@ public class SkunkcraftsUpdater {
             }
             return true;
         }
-        return entry.expectedSize() != null && Files.size(localFile) != entry.expectedSize();
+        if (entry.expectedSize() == null || Files.size(localFile) == entry.expectedSize()) return false;
+        Path backup = AlternateFileManager.standardBackup(localFile);
+        return !(Files.isRegularFile(backup) && Files.size(backup) == entry.expectedSize());
     }
 
     /** Conditional GET: true when the served file is unchanged (or cannot be revalidated). */
@@ -388,7 +394,11 @@ public class SkunkcraftsUpdater {
         long totalSize = filesToUpdate.stream()
                 .mapToLong(entry -> entry.expectedSize() != null ? entry.expectedSize() : fetchRemoteFileSize(config.moduleUrl(), entry))
                 .sum();
-        return new SkunkcraftsUpdateSummary(filesToUpdate.size(), totalSize);
+        List<String> reverted = filesToUpdate.stream()
+                .map(WhitelistEntry::relativePath)
+                .filter(path -> Files.isRegularFile(AlternateFileManager.standardBackup(baseFolder.resolve(path))))
+                .toList();
+        return new SkunkcraftsUpdateSummary(filesToUpdate.size(), totalSize, reverted);
     }
 
     /**
@@ -511,6 +521,8 @@ public class SkunkcraftsUpdater {
 
                 String fileUrl = baseUrl + entry.relativePath().replace("\\", "/");
                 Validator validator = downloadFile(fileUrl, localFile);
+                // the download replaced any alternate, so the backup of the standard file would only dangle
+                Files.deleteIfExists(AlternateFileManager.standardBackup(localFile));
 
                 // A CRC mismatch means the repository's manifest is stale, not that the download
                 // is corrupt (the official updater logs "bad CRC32" per file and carries on);

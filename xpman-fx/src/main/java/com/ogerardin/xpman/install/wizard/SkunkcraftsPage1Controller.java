@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.controlsfx.dialog.WizardPane;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -46,6 +47,9 @@ public class SkunkcraftsPage1Controller implements Validating, PageListener {
 
     @FXML
     private Label filesCountLabel;
+
+    @FXML
+    private Label revertWarningLabel;
 
     @FXML
     private Label selectedChannelLabel;
@@ -121,6 +125,7 @@ public class SkunkcraftsPage1Controller implements Validating, PageListener {
         // Set placeholders for values that require network calls
         remoteVersionLabel.setText("Loading...");
         filesCountLabel.setText("Loading...");
+        showRevertWarning(List.of());
         invalidProperty.set(true);
 
         // Fetch remote data in background to avoid blocking the UI
@@ -150,8 +155,19 @@ public class SkunkcraftsPage1Controller implements Validating, PageListener {
             invalidProperty.set(true);
         } else {
             filesCountLabel.setText(summary.fileCount() + " file(s) to update (" + SizeFormat.humanSize(summary.totalSizeBytes()) + ")");
+            showRevertWarning(summary.revertedFiles());
             invalidProperty.set(false);
         }
+    }
+
+    /** Warns which customised files the update replaces with the standard version; hidden when there are none. */
+    private void showRevertWarning(List<String> files) {
+        boolean any = !files.isEmpty();
+        revertWarningLabel.setText(any
+                ? "Installing will revert these customised files to the standard version: " + String.join(", ", files)
+                : "");
+        revertWarningLabel.setVisible(any);
+        revertWarningLabel.setManaged(any);
     }
 
     /** Renders a failed channel refresh; a stale generation is dropped. */
