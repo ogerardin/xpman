@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.panels.plugins;
 
 import com.ogerardin.xplane.Uninstallable;
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.inspection.Inspectable;
 import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.plugins.custom.lua.FlyWithLuaScript;
@@ -45,9 +46,11 @@ public class UiFlyWithLuaScript implements PluginRow {
         return script instanceof Updatable updatable && updatable.isUpdateAvailable();
     }
 
+    @Override public String getVersion() { return Versioned.display(script.getVersion()); }
+
     @Override
     public String getLatestVersion() {
-        return script instanceof Updatable updatable ? updatable.getLatestVersion() : null;
+        return script instanceof Updatable updatable ? Versioned.display(updatable.getLatestVersion()) : null;
     }
 
     @Override

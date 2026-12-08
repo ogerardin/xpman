@@ -1,5 +1,6 @@
 package com.ogerardin.xpman.install.wizard;
 
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.update.UpdateChannel;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateSummary;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateProvider;
@@ -86,7 +87,7 @@ public class SkunkcraftsPage1Controller implements Validating, PageListener {
         addonNameLabel.setText(wizard.getAddonName());
 
         // Display current version (immediate, no network call)
-        String currentVersion = updatable.getInstalledVersion();
+        String currentVersion = Versioned.display(updatable.getInstalledVersion());
         currentVersionLabel.setText(currentVersion != null ? currentVersion : "Unknown");
 
         // land on a channel that has an update: the requested one if possible, else the sole one
@@ -145,11 +146,12 @@ public class SkunkcraftsPage1Controller implements Validating, PageListener {
     private void showChannelInfo(long generation, SkunkcraftsUpdateProvider updatable,
                                  String remoteVersion, SkunkcraftsUpdateSummary summary) {
         if (generation != refreshGeneration) return;
-        remoteVersionLabel.setText(Objects.toString(remoteVersion, "?"));
+        remoteVersionLabel.setText(Objects.toString(Versioned.display(remoteVersion), "?"));
         if (summary.fileCount() == 0) {
             // nothing to download; report the state honestly — a version-label mismatch
             // without content (e.g. openSAM Library) is not an update
-            filesCountLabel.setText(remoteVersion != null && !Objects.equals(updatable.getInstalledVersion(), remoteVersion)
+            filesCountLabel.setText(remoteVersion != null && !Objects.equals(Versioned.display(updatable.getInstalledVersion()),
+                    Versioned.display(remoteVersion))
                     ? "Files are up to date — local and remote versions differ"
                     : "Already up to date");
             invalidProperty.set(true);

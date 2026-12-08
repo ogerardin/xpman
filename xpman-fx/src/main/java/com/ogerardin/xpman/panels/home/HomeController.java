@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.panels.home;
 
 import com.ogerardin.xplane.XPlane;
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.XPlaneReleaseInfo;
 import com.ogerardin.xplane.aircraft.Aircraft;
 import com.ogerardin.xplane.laminar.UpdateInformation;
@@ -354,7 +355,7 @@ public class HomeController {
 
         Label nameLabel = new Label(name);
         nameLabel.getStyleClass().add("updates-item-name");
-        Label installedLabel = new Label("Installed: " + Objects.toString(currentVersion, "?"));
+        Label installedLabel = new Label("Installed: " + Objects.toString(Versioned.display(currentVersion), "?"));
         installedLabel.getStyleClass().add("updates-item-version");
         VBox product = new VBox(3, nameLabel, installedLabel);
         HBox.setHgrow(product, javafx.scene.layout.Priority.ALWAYS);

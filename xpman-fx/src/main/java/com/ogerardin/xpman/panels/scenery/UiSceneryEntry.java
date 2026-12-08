@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.panels.scenery;
 
 import com.ogerardin.xplane.XPlane;
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.inspection.InspectionResult;
 import com.ogerardin.xplane.scenery.SceneryEntry;
 import com.ogerardin.xplane.scenery.SceneryEntryStatus;
@@ -38,6 +39,9 @@ public class UiSceneryEntry implements SwitchRow {
         return sceneryEntry.getSceneryPackage() != null
                 && sceneryEntry.getSceneryPackage().isUpdateAvailable();
     }
+
+    // not @Override: it replaces the Lombok-generated delegate so the version column shows the display form
+    public String getVersion() { return Versioned.display(sceneryEntry.getVersion()); }
 
     @Override
     public void setEnabled(boolean enabled) throws IOException {

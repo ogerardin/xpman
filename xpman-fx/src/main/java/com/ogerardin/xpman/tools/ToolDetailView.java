@@ -1,5 +1,6 @@
 package com.ogerardin.xpman.tools;
 
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.tools.InstalledTool;
 import com.ogerardin.xplane.tools.Manifest;
 import com.ogerardin.xplane.tools.ToolIcon;
@@ -53,7 +54,7 @@ public class ToolDetailView extends VBox {
         nameLabel.getStyleClass().add("tool-detail-name");
 
         VBox textContent = new VBox(4, nameLabel);
-        String version = uiTool.getVersion();
+        String version = Versioned.display(uiTool.getVersion());
         if (version != null) {
             Label versionLabel = new Label(version);
             versionLabel.getStyleClass().add("tool-detail-version");

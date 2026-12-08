@@ -1,5 +1,6 @@
 package com.ogerardin.xpman.panels.aircraft;
 
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xpman.util.jfx.menu.IntrospectionHelper;
 import com.ogerardin.xpman.util.jfx.menu.GenericContextMenuFactory;
 import com.ogerardin.xpman.util.jfx.menu.MethodActionConfigurer;
@@ -67,6 +68,7 @@ public class AircraftCardView extends VBox {
         FlowPane badges = new FlowPane(6, 6);
         badges.getStyleClass().add("aircraft-card-badges");
         Optional.ofNullable(uiAircraft.getInstalledVersion())
+                .map(Versioned::display)
                 .filter(v -> !v.isBlank())
                 .map(AircraftCardView::badge)
                 .ifPresent(badges.getChildren()::add);

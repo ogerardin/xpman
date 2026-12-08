@@ -1,6 +1,7 @@
 package com.ogerardin.xpman.panels.plugins;
 
 import com.ogerardin.xplane.Uninstallable;
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.XPlaneVariant;
 import com.ogerardin.xplane.inspection.Inspectable;
 import com.ogerardin.xplane.inspection.InspectionResult;
@@ -39,6 +40,10 @@ public class UiPlugin implements PluginRow {
     public boolean isUpdateAvailable() {
         return plugin.isUpdateAvailable();
     }
+
+    @Override public String getVersion() { return Versioned.display(plugin.getVersion()); }
+
+    @Override public String getLatestVersion() { return Versioned.display(plugin.getLatestVersion()); }
 
     @Override
     public String getUpdateTooltip() {

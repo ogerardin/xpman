@@ -25,6 +25,23 @@ class UpdateAvailableInspectionTest {
     }
 
     @Test
+    void sameVersionOfferIsAContentUpdateNotAVersionChange() {
+        var status = new UpdateStatus(UpdateStatus.State.AVAILABLE, "v2.0.5", "2.0.5", List.of(
+                new UpdateOffer(UpdateChannel.RELEASE, "2.0.5", (UpdateAction.Direct) p -> {})), null);
+        var result = UpdateAvailableInspection.INSTANCE.inspect(item(status));
+        assertEquals(1, result.size());
+        assertEquals("Content update available (no version change): 2.0.5", result.get(0).getMessage());
+    }
+
+    @Test
+    void versionLabelsAreShownWithoutTheirVPrefix() {
+        var status = new UpdateStatus(UpdateStatus.State.AVAILABLE, "v1.0", "v2.0", List.of(
+                new UpdateOffer(UpdateChannel.RELEASE, "v2.0", (UpdateAction.Direct) p -> {})), null);
+        var result = UpdateAvailableInspection.INSTANCE.inspect(item(status));
+        assertEquals("Update available: 2.0", result.get(0).getMessage());
+    }
+
+    @Test
     void manualDownloadOfferProducesInfoMessage() {
         var status = new UpdateStatus(UpdateStatus.State.AVAILABLE, "1.0", "2.0", List.of(
                 new UpdateOffer(UpdateChannel.RELEASE, "2.0", (UpdateAction.DownloadPage) () -> null)), null);

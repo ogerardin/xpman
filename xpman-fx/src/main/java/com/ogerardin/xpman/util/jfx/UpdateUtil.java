@@ -1,5 +1,6 @@
 package com.ogerardin.xpman.util.jfx;
 
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.skunkcrafts.SkunkcraftsUpdateProvider;
 import com.ogerardin.xplane.update.*;
 import com.ogerardin.xplane.util.AsyncHelper;
@@ -34,13 +35,22 @@ public class UpdateUtil {
     public String updateTooltip(Updatable item) {
         var status = item.getUpdateStatus();
         if (status.message() != null) return status.message();
-        return status.offers().stream().map(o -> o.channel().getLabel() + " update: " + Objects.toString(o.version(), "?"))
+        return status.offers().stream().map(o -> offerLabel(status, o, " update: "))
                 .collect(Collectors.joining("\n"));
     }
 
     public String availableVersions(Updatable item) {
-        return item.getUpdateStatus().offers().stream().map(o -> o.channel().getLabel() + " " + Objects.toString(o.version(), "?"))
+        var status = item.getUpdateStatus();
+        return status.offers().stream().map(o -> offerLabel(status, o, " "))
                 .collect(Collectors.joining(" · "));
+    }
+
+    /** An offer keeping the installed version is a content update, not a version change. */
+    private static String offerLabel(UpdateStatus status, UpdateOffer offer, String joiner) {
+        String version = Objects.toString(Versioned.display(offer.version()), "?");
+        return status.isSameVersion(offer)
+                ? offer.channel().getLabel() + " content update (no version change): " + version
+                : offer.channel().getLabel() + joiner + version;
     }
 
     public String friendlyUpdateFailureMessage(Throwable failure) {

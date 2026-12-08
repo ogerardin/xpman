@@ -1,5 +1,6 @@
 package com.ogerardin.xpman.tools;
 
+import com.ogerardin.xplane.Versioned;
 import com.ogerardin.xplane.tools.ToolIcon;
 import com.ogerardin.xpman.util.jfx.menu.IntrospectionHelper;
 import com.ogerardin.xpman.util.jfx.menu.MethodButton;
@@ -84,7 +85,7 @@ public class ToolCardView extends HBox {
         descriptionLabel.setMaxWidth(Double.MAX_VALUE);
 
         VBox content = new VBox(4, nameLabel, descriptionLabel);
-        String version = uiTool.getVersion();
+        String version = Versioned.display(uiTool.getVersion());
         if (version != null) {
             Label versionLabel = new Label(version);
             versionLabel.getStyleClass().add("tool-card-version");
