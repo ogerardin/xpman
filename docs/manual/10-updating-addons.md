@@ -11,7 +11,9 @@ You can find these actions on the Home dashboard and, where available, on aircra
 
 1. Choose **Update** on the dashboard or in the relevant management panel.
 2. Review the offered channel and files. When Stable and Beta are both available, Stable is selected initially.
-3. Choose **Next** to download and install the update, then close the wizard when it finishes.
+3. Choose **Next** to download and install the update. When it finishes, choose **Finish**.
+
+An update cannot be cancelled once it has started. While it runs, the wizard's buttons are unavailable; if you close its window, the update continues in the background.
 
 XPman checks whether the add-on's files differ from the publisher's files; a changed version label alone doesn't necessarily mean there is an update. The reverse also happens: a publisher can change files without changing the version number. XPman then offers a content update, described as having no version change, and the wizard lists the files it will download. Failed checks appear in **Inspect** rather than being reported as up to date.
 

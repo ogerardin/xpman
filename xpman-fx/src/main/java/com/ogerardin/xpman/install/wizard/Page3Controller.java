@@ -12,6 +12,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -55,8 +56,10 @@ public class Page3Controller implements Validating, PageListener {
 
     @Override
     public void onEnteringPage(WizardPane wizardPane) {
-        // The page is final; keep navigation back disabled during installation.
+        // The page is final; keep navigation back disabled during installation, and the install
+        // cannot be interrupted, so only the window's close button remains as a way out.
         disableButton(wizardPane, ButtonData.BACK_PREVIOUS, true);
+        disableButton(wizardPane, ButtonData.CANCEL_CLOSE, true);
 
         // run the installer in new thread while monitoring progress
         GenericInstaller installer = wizard.getInstaller();
@@ -76,11 +79,14 @@ public class Page3Controller implements Validating, PageListener {
                         postInstallAction.setManaged(true);
                         postInstallAction.setVisible(true);
                     });
+                    // nothing left to cancel: Finish is the only way out
+                    wizardPane.getButtonTypes().remove(ButtonType.CANCEL);
                     invalidProperty.set(false);
                 });
             } catch (InstallationException e) {
                 log.error("Installation failed", e);
                 Platform.runLater(() -> {
+                    disableButton(wizardPane, ButtonData.CANCEL_CLOSE, false);
                     String message = Objects.requireNonNullElse(ErrorDialog.rootMessage(e), "An unexpected error occurred.");
                     wizardPane.setHeaderText("Installation failed");
                     fileLabel.setText(message);
