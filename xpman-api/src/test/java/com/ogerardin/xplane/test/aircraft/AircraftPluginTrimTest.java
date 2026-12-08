@@ -264,9 +264,9 @@ class AircraftPluginTrimTest {
         Path linLib = pluginFolder.resolve("libpdfium.so");
         Path txtFile = pluginFolder.resolve("LICENSE.txt");
 
-        Files.writeString(macLib, "fake dylib");
-        Files.writeString(winLib, "fake dll");
-        Files.writeString(linLib, "fake so");
+        createMachOBinary(macLib);
+        createPeBinary(winLib);
+        createElfBinary(linLib);
         Files.writeString(txtFile, "license text");
 
         XPlane xplane = new XPlane(tempDir);

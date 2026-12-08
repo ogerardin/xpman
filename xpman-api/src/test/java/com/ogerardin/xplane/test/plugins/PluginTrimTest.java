@@ -92,6 +92,14 @@ class PluginTrimTest {
         Files.write(path, elfMagic);
     }
 
+    /**
+     * Creates a fat (universal) Mach-O binary, as CPython builds its macOS extension modules.
+     */
+    private void createFatMachOBinary(Path path) throws IOException {
+        byte[] fatMagic = new byte[]{(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE};
+        Files.write(path, fatMagic);
+    }
+
     @Test
     void trimToVariantForMacRemovesNonMacBinaries() throws Exception {
         // Create plugin with multiple binaries
@@ -445,5 +453,71 @@ class PluginTrimTest {
         
         // Base plugin folder should still exist
         assertThat("Base plugin folder should still exist", Files.exists(pluginFolder));
+    }
+
+    @Test
+    void trimToMacKeepsMachOSoFiles() throws Exception {
+        // CPython names its macOS extension modules "*.cpython-312-darwin.so": a .so that is a Mach-O binary
+        Path libDynload = tempDir.resolve("Resources/plugins/XPPython3/mac_x64/python3.12/lib/python3.12/lib-dynload");
+        Files.createDirectories(libDynload);
+        Path pythonModule = libDynload.resolve("_asyncio.cpython-312-darwin.so");
+        createFatMachOBinary(pythonModule);
+        Path xplFile = tempDir.resolve("Resources/plugins/XPPython3/XPPython3.xpl");
+        createFatMachOBinary(xplFile);
+
+        Plugin plugin = new Plugin(new XPlane(tempDir), xplFile);
+
+        assertThat(plugin.getNonApplicablePlatformBinaries(XPlaneVariant.MAC), is(empty()));
+        plugin.trimToVariant(XPlaneVariant.MAC);
+        assertThat("The macOS Python module must not be deleted", Files.exists(pythonModule));
+    }
+
+    @Test
+    void getApplicablePlatformBinariesClassifiesNativeLibrariesByContent() throws Exception {
+        Path pluginFolder = tempDir.resolve("Resources/plugins/NativeLibs");
+        Files.createDirectories(pluginFolder);
+        Path xplFile = pluginFolder.resolve("NativeLibs.xpl");
+        Path macLibrary = pluginFolder.resolve("lib_mac.so");
+        Path linuxLibrary = pluginFolder.resolve("lib_lin.so");
+        createFatMachOBinary(xplFile);
+        createFatMachOBinary(macLibrary);
+        createElfBinary(linuxLibrary);
+
+        Plugin plugin = new Plugin(new XPlane(tempDir), xplFile);
+
+        assertThat(plugin.getApplicablePlatformBinaries(XPlaneVariant.MAC), containsInAnyOrder(xplFile, macLibrary));
+    }
+
+    @Test
+    void trimToMacRemovesNonMacNativeLibraries() throws Exception {
+        Path pluginFolder = tempDir.resolve("Resources/plugins/NativeLibs");
+        Files.createDirectories(pluginFolder.resolve("lin_x64"));
+        Files.createDirectories(pluginFolder.resolve("win_x64"));
+        Path linuxLibrary = pluginFolder.resolve("lin_x64/lib_native.so");
+        Path windowsLibrary = pluginFolder.resolve("win_x64/native.dll");
+        Path xplFile = pluginFolder.resolve("NativeLibs.xpl");
+        createElfBinary(linuxLibrary);
+        createPeBinary(windowsLibrary);
+        createMachOBinary(xplFile);
+
+        Plugin plugin = new Plugin(new XPlane(tempDir), xplFile);
+
+        assertThat(plugin.trimToVariant(XPlaneVariant.MAC), containsInAnyOrder(linuxLibrary, windowsLibrary));
+    }
+
+    @Test
+    void trimKeepsNativeLibraryWithUnknownContent() throws Exception {
+        Path pluginFolder = tempDir.resolve("Resources/plugins/NativeLibs");
+        Files.createDirectories(pluginFolder);
+        Path unknownLibrary = pluginFolder.resolve("lib_unknown.so");
+        Path xplFile = pluginFolder.resolve("NativeLibs.xpl");
+        Files.writeString(unknownLibrary, "not a recognized executable format");
+        createMachOBinary(xplFile);
+
+        Plugin plugin = new Plugin(new XPlane(tempDir), xplFile);
+
+        assertThat(plugin.getNonApplicablePlatformBinaries(XPlaneVariant.MAC), not(hasItem(unknownLibrary)));
+        plugin.trimToVariant(XPlaneVariant.MAC);
+        assertThat(Files.exists(unknownLibrary), is(true));
     }
 }

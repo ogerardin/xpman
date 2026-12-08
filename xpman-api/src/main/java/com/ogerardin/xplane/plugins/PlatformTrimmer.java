@@ -1,7 +1,6 @@
 package com.ogerardin.xplane.plugins;
 
 import com.ogerardin.xplane.XPlaneVariant;
-import com.ogerardin.xplane.util.Maps;
 import com.ogerardin.xplane.util.platform.Platform;
 import com.ogerardin.xplane.util.platform.Platforms;
 import lombok.experimental.UtilityClass;
@@ -13,35 +12,23 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * Utility for trimming platform-specific binaries from a plugin folder.
- * Handles both .xpl plugin files (detected by content) and native libraries
- * (.dylib, .dll, .so detected by extension).
- * Used by both {@link Plugin} (for global plugins) and {@link com.ogerardin.xplane.aircraft.Aircraft}
- * (for aircraft-local plugins).
+ * Handles both .xpl plugin files and native libraries (.dylib, .dll, .so), all detected by content:
+ * the extension alone is not conclusive. Used by both {@link Plugin} (for global plugins) and
+ * {@link com.ogerardin.xplane.aircraft.Aircraft} (for aircraft-local plugins).
  */
 @Slf4j
 @UtilityClass
 public class PlatformTrimmer {
 
     /**
-     * Map of native library file extensions to their target platforms.
-     * These are detected by extension, not by content inspection.
-     */
-    private static final Map<String, Platforms> NATIVE_LIBRARY_EXTENSIONS = Maps.mapOf(
-            ".dylib", Platforms.MAC,
-            ".dll", Platforms.WINDOWS,
-            ".so", Platforms.LINUX
-    );
-
-    /**
      * Returns all platform-specific binary files under the given folder.
-     * Includes .xpl files, .dylib (macOS), .dll (Windows), and .so (Linux) files.
+     * Includes .xpl, .dylib, .dll, and .so files.
      */
     public List<Path> allPlatformBinaries(Path folder) {
         try (Stream<Path> paths = Files.walk(folder)) {
@@ -67,7 +54,7 @@ public class PlatformTrimmer {
 
     /**
      * Returns the platform-specific binary files that are NOT applicable for the given X-Plane variant.
-     * Includes .xpl files (detected by content) and native libraries (detected by extension).
+     * The platform of a file is determined by content inspection (.xpl files and native libraries alike).
      */
     public List<Path> nonApplicablePlatformBinaries(Path folder, XPlaneVariant variant) {
         Platform targetPlatform = variant.getPlatform();
@@ -78,38 +65,17 @@ public class PlatformTrimmer {
     }
 
     /**
-     * Checks if a binary file is applicable to the target platform.
-     * For .xpl files, checks by content inspection.
-     * For native libraries, checks by file extension.
+     * Checks if a binary file is applicable to the target platform, by content inspection.
+     * The extension is not conclusive: e.g. CPython's macOS extension modules are named {@code .so}.
      * Returns true if the file is not a recognized platform binary (unknown format).
      */
-    private boolean isApplicableToPlatform(Path file, Platform targetPlatform) {
-        String filename = file.getFileName().toString().toLowerCase();
+    public boolean isApplicableToPlatform(Path file, Platform targetPlatform) {
+        boolean isKnownPlatformBinary = java.util.Arrays.stream(Platforms.values())
+                .filter(platform -> platform != Platforms.UNKNOWN)
+                .anyMatch(platform -> platform.isPlatformBinary(file));
 
-        // Native libraries: check by extension - definitive platform identification
-        for (Map.Entry<String, Platforms> entry : NATIVE_LIBRARY_EXTENSIONS.entrySet()) {
-            if (filename.endsWith(entry.getKey())) {
-                return entry.getValue() == targetPlatform;
-            }
-        }
-
-        // .xpl files: check by content inspection
-        if (filename.endsWith(".xpl")) {
-            // Check if this is a known platform binary by content
-            boolean isKnownPlatformBinary = java.util.Arrays.stream(Platforms.values())
-                    .filter(platform -> platform != Platforms.UNKNOWN)
-                    .anyMatch(platform -> platform.isPlatformBinary(file));
-            
-            // If not a recognized platform binary, leave it alone (don't trim unknown formats)
-            if (!isKnownPlatformBinary) {
-                return true;
-            }
-            
-            // It's a known platform binary - check if it matches the target platform
-            return targetPlatform.isPlatformBinary(file);
-        }
-
-        return true; // Should not reach here if isPlatformBinary() was called first
+        // If not a recognized platform binary, leave it alone (don't trim unknown formats)
+        return !isKnownPlatformBinary || targetPlatform.isPlatformBinary(file);
     }
 
     /**
