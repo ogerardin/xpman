@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.controlsfx.dialog.WizardPane;
 
 import static com.ogerardin.xpman.util.jfx.wizard.Wizard.disableButton;
+import static com.ogerardin.xpman.util.jfx.wizard.Wizard.hideButton;
 
 /**
  * Controller for the second page of the Skunkcrafts update wizard.
@@ -63,6 +64,9 @@ public class SkunkcraftsPage2Controller implements Validating, PageListener {
                     // nothing left to cancel: Finish is the only way out
                     wizardPane.getButtonTypes().remove(ButtonType.CANCEL);
                     invalidProperty.set(false);
+                    // Completing the page makes ControlsFX recompute Previous from its page history and
+                    // switch it back on; removing the button is the one thing it does not undo.
+                    hideButton(wizardPane, ButtonData.BACK_PREVIOUS);
                     wizard.getOnUpdated().run();
                 });
             } catch (Exception e) {

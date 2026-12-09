@@ -24,6 +24,7 @@ import org.controlsfx.dialog.WizardPane;
 import java.util.Objects;
 
 import static com.ogerardin.xpman.util.jfx.wizard.Wizard.disableButton;
+import static com.ogerardin.xpman.util.jfx.wizard.Wizard.hideButton;
 
 /**
  * Wizard page 3 controller: performs actual installation with progress display.
@@ -82,6 +83,9 @@ public class Page3Controller implements Validating, PageListener {
                     // nothing left to cancel: Finish is the only way out
                     wizardPane.getButtonTypes().remove(ButtonType.CANCEL);
                     invalidProperty.set(false);
+                    // Completing the page makes ControlsFX recompute Previous from its page history and
+                    // switch it back on; removing the button is the one thing it does not undo.
+                    hideButton(wizardPane, ButtonData.BACK_PREVIOUS);
                 });
             } catch (InstallationException e) {
                 log.error("Installation failed", e);

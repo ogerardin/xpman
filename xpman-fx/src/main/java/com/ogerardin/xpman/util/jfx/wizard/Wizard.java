@@ -163,4 +163,14 @@ public class Wizard extends org.controlsfx.dialog.Wizard {
                 .forEach(node -> Platform.runLater(() -> node.setDisable(disabled)));
     }
 
+    /**
+     * Removes a button from the pane. ControlsFX re-adds navigation buttons only on page change and skips an
+     * absent button when validating them, so this holds until the next page: it is how the library itself
+     * drops Next and Finish. Unlike {@link #disableButton}, it cannot be undone by the library recomputing
+     * a button's state, which is what happens to Previous whenever the page's validity changes.
+     */
+    public static void hideButton(WizardPane wizardPane, ButtonBar.ButtonData buttonData) {
+        wizardPane.getButtonTypes().removeIf(buttonType -> buttonType.getButtonData().equals(buttonData));
+    }
+
 }
