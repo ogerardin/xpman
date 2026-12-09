@@ -5,6 +5,8 @@ import com.ogerardin.xplane.manager.ManagerEvent;
 import com.ogerardin.xplane.plugins.Plugin;
 import com.ogerardin.xplane.plugins.custom.lua.FlyWithLua;
 import com.ogerardin.xplane.plugins.custom.lua.FlyWithLuaScript;
+import com.ogerardin.xplane.plugins.custom.python.PythonPlugin;
+import com.ogerardin.xplane.plugins.custom.python.XPPython3;
 import com.ogerardin.xpman.XPlaneProperty;
 import com.ogerardin.xpman.XPmanFX;
 import com.ogerardin.xpman.install.wizard.InstallWizard;
@@ -26,8 +28,9 @@ import lombok.Value;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
-/** FXML controller for the Plugins panel, managing a tree-table of plugins and FlyWithLua scripts with enable/disable toggles. */
+/** FXML controller for the Plugins panel, managing a tree-table of plugins and hosted scripts (FlyWithLua, XPPython3) with enable/disable toggles. */
 public class PluginsController extends Controller {
 
     private final XPlaneProperty xPlaneProperty;
@@ -100,10 +103,26 @@ public class PluginsController extends Controller {
                     pluginItem.getChildren().add(new TreeItem<>(new UiFlyWithLuaScript(script)));
                 }
                 if (!disabled.isEmpty()) {
-                    pluginItem.getChildren().add(scriptGroup("Disabled scripts", disabled));
+                    pluginItem.getChildren().add(scriptGroup("Disabled scripts", disabled, UiFlyWithLuaScript::new));
                 }
                 if (!quarantined.isEmpty()) {
-                    pluginItem.getChildren().add(scriptGroup("Quarantined scripts", quarantined));
+                    pluginItem.getChildren().add(scriptGroup("Quarantined scripts", quarantined, UiFlyWithLuaScript::new));
+                }
+
+                pluginItem.setExpanded(true);
+                pluginItem.expandedProperty().addListener(_ -> Platform.runLater(pluginTable::refresh));
+            } else if (plugin instanceof XPPython3 xppython3) {
+                List<PythonPlugin> scripts = xppython3.getScripts();
+                scripts.stream().filter(PythonPlugin::isEnabled)
+                        .forEach(script -> pluginItem.getChildren().add(new TreeItem<>(new UiPythonPlugin(script))));
+                List<PythonPlugin> disabled = scripts.stream().filter(PythonPlugin::isDisabled).toList();
+                List<PythonPlugin> samples = scripts.stream().filter(PythonPlugin::isSample).toList();
+
+                if (!disabled.isEmpty()) {
+                    pluginItem.getChildren().add(scriptGroup("Disabled Python plugins", disabled, UiPythonPlugin::new));
+                }
+                if (!samples.isEmpty()) {
+                    pluginItem.getChildren().add(scriptGroup("Python plugin samples", samples, UiPythonPlugin::new));
                 }
 
                 pluginItem.setExpanded(true);
@@ -120,16 +139,16 @@ public class PluginsController extends Controller {
         pluginTable.refresh();
     }
 
-    private TreeItem<PluginRow> scriptGroup(String label, List<FlyWithLuaScript> scripts) {
+    private <T> TreeItem<PluginRow> scriptGroup(String label, List<T> scripts, Function<T, PluginRow> row) {
         TreeItem<PluginRow> header = new TreeItem<>(new ScriptGroupHeader(label + " (" + scripts.size() + ")"));
-        for (FlyWithLuaScript script : scripts) {
-            header.getChildren().add(new TreeItem<>(new UiFlyWithLuaScript(script)));
+        for (T script : scripts) {
+            header.getChildren().add(new TreeItem<>(row.apply(script)));
         }
         header.expandedProperty().addListener(_ -> Platform.runLater(pluginTable::refresh));
         return header;
     }
 
-    /** Pseudo-row representing a FlyWithLua script group header in the plugins table. */
+    /** Pseudo-row representing a script group header (disabled or sample scripts) in the plugins table. */
     @Value
     public static class ScriptGroupHeader implements PluginRow {
         String name;
