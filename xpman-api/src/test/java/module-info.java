@@ -34,6 +34,7 @@ module xpman.api.test {
     opens com.ogerardin.xplane.test.inspection to org.junit.platform.commons;
     opens com.ogerardin.xplane.test.log to org.junit.platform.commons;
     opens com.ogerardin.xplane.test.lua to org.junit.platform.commons;
+    opens com.ogerardin.xplane.test.python to org.junit.platform.commons;
     opens com.ogerardin.xplane.test.update to org.junit.platform.commons;
 
 }

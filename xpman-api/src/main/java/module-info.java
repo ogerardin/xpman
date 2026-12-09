@@ -63,4 +63,5 @@ module xpman.api {
     exports com.ogerardin.xplane.util.zip;
     exports com.ogerardin.xplane.util.progress;
     exports com.ogerardin.xplane.plugins.custom.lua;
+    exports com.ogerardin.xplane.plugins.custom.python;
 }
