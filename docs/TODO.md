@@ -19,6 +19,7 @@
 
 ## Plugins
 -  inspect plugin binary Mach-O architectures for Apple Silicon (arm64) vs Intel compatibility
+- the Plugins panel filters plugin binaries by the operating system XPman runs on (`PluginManager.loadPlugins` uses `Platforms.getCurrent()`), so an X-Plane installation built for another OS shows none of its plugins; filter by the installation's own `XPlaneVariant` instead, as the XPPython3 install checks already do
 
 ## Installer
 - Install from URL
